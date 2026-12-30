@@ -2285,7 +2285,15 @@
 
     /* ===== BACKGROUND MUSIC: YouTube IFrame API (lt5je1VIU48) + bgm.mp3 / built-in groove fallback ===== */
     const YT_BGM_ID = "lt5je1VIU48";
-    let ytPlayer = null, ytReady = false, ytFailed = false, ytWanted = false, ytTargetVol = 19;
+    // True soft background-bed levels (0-100 for YouTube). Human hearing is logarithmic!
+    const BGM_STAGE1_YT_VOL = 8;   // soft under narrator
+    const BGM_STAGE2_YT_VOL = 3;   // whisper-quiet under your talking-head video
+    let ytPlayer = null, ytReady = false, ytFailed = false, ytWanted = false, ytTargetVol = BGM_STAGE1_YT_VOL;
+    function enforceYtVolume() {
+      if (!ytFailed && ytReady && ytPlayer && typeof ytPlayer.setVolume === "function") {
+        try { ytPlayer.setVolume(ytTargetVol); } catch (_) {}
+      }
+    }
     window.onYouTubeIframeAPIReady = function () {
       try {
         ytPlayer = new YT.Player("ytBgmPlayer", {
@@ -2294,11 +2302,20 @@
           events: {
             onReady: () => {
               ytReady = true;
-              ytPlayer.setVolume(ytTargetVol);
+              enforceYtVolume();
               if (ytWanted && soundOn) {
                 stopSynthBgm();
                 ytPlayer.unMute();
+                enforceYtVolume();
                 ytPlayer.playVideo();
+                setTimeout(enforceYtVolume, 150);
+              }
+            },
+            onStateChange: (ev) => {
+              // Re-apply volume every time YouTube enters PLAYING (1) or BUFFERING (3) so it never jumps back to 100%
+              if (ev.data === 1 || ev.data === 3) {
+                enforceYtVolume();
+                setTimeout(enforceYtVolume, 120);
               }
             },
             onError: () => {
@@ -2312,7 +2329,7 @@
 
     let bgmCtx = null, bgmMaster = null, bgmTimer = null, bgmStep = 0, bgmRunning = false;
     const bgmAudio = new Audio();
-    bgmAudio.loop = true; bgmAudio.volume = 0.165;
+    bgmAudio.loop = true; bgmAudio.volume = 0.06;
     let hasBgmFile = false;
     bgmAudio.src = "bgm.mp3";
     bgmAudio.addEventListener("canplaythrough", () => { hasBgmFile = true; });
@@ -2323,7 +2340,7 @@
       if (!bgmCtx) {
         bgmCtx = new AC();
         bgmMaster = bgmCtx.createGain();
-        bgmMaster.gain.value = 0.105;
+        bgmMaster.gain.value = 0.045;
         bgmMaster.connect(bgmCtx.destination);
       }
       if (bgmCtx.state === "suspended") bgmCtx.resume().catch(() => {});
@@ -2383,20 +2400,26 @@
       };
       tick(); bgmTimer = setInterval(tick, 278);
     }
-    function startBgm(level = 0.105) {
+    function startBgm(level = 0.045) {
       if (!soundOn) return;
-      if (hasBgmFile) { bgmAudio.volume = Math.min(0.4, level * 1.4); bgmAudio.play().catch(() => {}); return; }
+      if (hasBgmFile) { bgmAudio.volume = Math.min(0.25, level * 1.4); bgmAudio.play().catch(() => {}); return; }
       ytWanted = true;
-      ytTargetVol = Math.round(Math.min(45, Math.max(4, level * 175)));
+      ytTargetVol = level <= 0.025 ? BGM_STAGE2_YT_VOL : BGM_STAGE1_YT_VOL;
       if (!ytFailed && ytReady && ytPlayer && typeof ytPlayer.playVideo === "function") {
-        stopSynthBgm(); ytPlayer.setVolume(ytTargetVol); ytPlayer.unMute(); ytPlayer.playVideo(); return;
+        stopSynthBgm();
+        ytPlayer.unMute();
+        enforceYtVolume();
+        ytPlayer.playVideo();
+        setTimeout(enforceYtVolume, 150);
+        return;
       }
       startSynthBgm(level);
     }
-    function duckBgm(level = 0.0375) {
-      if (hasBgmFile) { bgmAudio.volume = Math.min(0.35, level * 1.4); return; }
-      ytTargetVol = Math.round(Math.min(45, Math.max(4, level * 175)));
-      if (!ytFailed && ytReady && ytPlayer && typeof ytPlayer.setVolume === "function") ytPlayer.setVolume(ytTargetVol);
+    function duckBgm(level = 0.015) {
+      if (hasBgmFile) { bgmAudio.volume = Math.min(0.15, level * 1.4); return; }
+      ytTargetVol = BGM_STAGE2_YT_VOL;
+      enforceYtVolume();
+      setTimeout(enforceYtVolume, 150);
       if (bgmCtx && bgmMaster) bgmMaster.gain.setTargetAtTime(level, bgmCtx.currentTime, 0.15);
     }
     function stopSynthBgm() { bgmRunning = false; clearInterval(bgmTimer); bgmTimer = null; }
@@ -2440,7 +2463,7 @@
       quoteAudio.muted = !soundOn;
       video.muted = !soundOn;
       if (!soundOn) stopBgm();
-      else startBgm(collageWin.classList.contains("active") ? 0.105 : 0.0375);
+      else startBgm(collageWin.classList.contains("active") ? 0.045 : 0.015);
     });
 
     let hasVideo = false;
@@ -2706,7 +2729,7 @@
       collageWin.classList.remove("shoved");
       collageWin.classList.add("active");
       updateLockedLayout();
-      startBgm(0.105);
+      startBgm(0.045);
 
       applyStep(0);
 
@@ -2761,7 +2784,7 @@
       stage2Lock.classList.add("active");
       mainWin.classList.add("active");
       updateLockedLayout();
-      duckBgm(0.0375);
+      duckBgm(0.015);
       video.volume = VIDEO_VOLUME;
       video.muted = !soundOn;
       seekTo(0);
