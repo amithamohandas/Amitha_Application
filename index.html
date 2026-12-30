@@ -67,17 +67,16 @@
       overflow: hidden;
     }
 
-    /* Uniform scale engine: keeps exact desktop layout locked at EVERY aspect ratio */
+    /* Uniform scale engine: keeps exact same 800x534 amitha.exe window on Stage 1 & Stage 2 */
     .stage1-lock {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 940px;
+      width: 800px;
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-      transform: translate(-50%, -50%) scale(var(--s1, 1));
+      transform: translate(-50%, -50%) scale(var(--s, 1));
       transform-origin: center center;
       z-index: 10;
     }
@@ -92,7 +91,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      transform: translate(-50%, -50%) scale(var(--s2, 1));
+      transform: translate(-50%, -50%) scale(var(--s, 1));
       transform-origin: center center;
       z-index: 10;
     }
@@ -101,9 +100,9 @@
     .dock-fixed-wrap {
       position: fixed;
       left: 50%;
-      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      top: calc(50% + var(--dock-offset, 281px));
       transform: translateX(-50%) scale(var(--sdock, 1));
-      transform-origin: center bottom;
+      transform-origin: center top;
       z-index: 40;
       white-space: nowrap;
     }
@@ -120,7 +119,8 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 14px;
+      height: 32px;
+      padding: 0 14px;
       background: transparent;
       user-select: none;
       font-family: var(--font-mono);
@@ -332,9 +332,9 @@
       overflow: visible;
     }
 
-    /* ===== STAGE 1: ILLUSTRATED ZINE CANVAS (locked 940px 16:9) ===== */
+    /* ===== STAGE 1: ILLUSTRATED ZINE CANVAS (exact same 800x534 frame as Stage 2!) ===== */
     .collage-win {
-      width: 940px;
+      width: 800px;
       flex-shrink: 0;
       display: none;
       position: relative;
@@ -348,10 +348,18 @@
       animation: smashOut 0.42s cubic-bezier(.6,0,.9,.35) forwards;
     }
 
+    .collage-canvas-clip {
+      position: relative;
+      width: 800px;
+      height: 450px;
+      overflow: hidden;
+    }
     .collage-canvas {
       position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
+      width: 940px;
+      height: 528.75px;
+      transform: scale(0.8510638);
+      transform-origin: top left;
       overflow: hidden;
     }
 
@@ -1442,18 +1450,21 @@
       position: absolute; left: 12%; top: 15%; width: 52px; z-index: 7; pointer-events: none;
     }
 
-    /* Footer bar inside collage */
+    /* Footer bar inside collage (exact same 48px height as Stage 2 .controls) */
     .collage-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 8px 14px;
+      gap: 8px;
+      height: 48px;
+      padding: 0 12px;
       background: #f3ecdd;
       border-top: var(--border);
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
+      white-space: nowrap;
     }
+    .collage-footer .btn { padding: 5px 10px; font-size: 10.5px; }
     .step-dots { display: flex; gap: 6px; align-items: center; }
     .step-dot {
       width: 9px; height: 9px; border-radius: 50%;
@@ -1498,7 +1509,7 @@
     .video-placeholder p { font-size: 13px; max-width: 470px; line-height: 1.5; color: #ddd6ea; }
     .video-placeholder code { background: rgba(255,255,255,0.14); padding: 1px 6px; border-radius: 3px; color: var(--yellow); font-family: var(--font-mono); }
 
-    .controls { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #f3ecdd; border-top: var(--border); }
+    .controls { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; background: #f3ecdd; border-top: var(--border); }
     .scrubber { flex: 1; appearance: none; height: 10px; background: #fff; border: 2px solid var(--ink); cursor: pointer; }
     .scrubber::-webkit-slider-thumb { appearance: none; width: 14px; height: 16px; background: var(--cobalt); border: 2px solid var(--ink); cursor: pointer; }
     .time { font-family: var(--font-mono); font-size: 11px; font-weight: 700; min-width: 78px; text-align: right; }
@@ -1769,6 +1780,7 @@
         <div class="dots"><span class="dot close" id="replayFromCollage" title="Replay"></span><span class="dot min"></span><span class="dot max"></span></div>
         <div class="win-title">amitha.exe</div>
       </div>
+      <div class="collage-canvas-clip">
       <div class="collage-canvas">
 
         <!-- ===== HERO SCENE (0): "Meet Amitha" + Live Interaction Designer & Creative Tinkerer Popups! ===== -->
@@ -2050,6 +2062,7 @@
           </div>
         </div>
       </div>
+      </div>
 
       <audio id="narratorAudio" src="narrator.mp3?v=2" preload="auto"></audio>
       <audio id="quoteAudio" src="amitha-quote-clean.mp3?v=1" preload="auto"></audio>
@@ -2221,17 +2234,16 @@
       const root = document.documentElement.style;
       // Stage 0 intro box (468x240 + side doodles -> safe box 560x290)
       const si = Math.min(1, (vw - 24) / 560, (vh - 24) / 290);
-      // Stage 1 collage window (940x610 + dock clearance)
-      const s1 = Math.min(1.06, (vw - 24) / 940, (vh - 82) / 610);
-      // Stage 2 video + side popup rails (1496x640 + dock clearance)
-      const s2 = Math.min(1.02, (vw - 16) / 1496, (vh - 76) / 640);
-      // Bottom dock (never wraps, shrinks smoothly on phones)
-      const sdock = Math.min(1, (vw - 20) / 580);
+      // Shared scale for BOTH Stage 1 & Stage 2 so the 800x534 amitha.exe frame never changes size!
+      const s = Math.max(0.22, Math.min(1.02, (vw - 16) / 1496, (vh - 88) / 640));
+      // Bottom dock (never wraps, positioned crisply right underneath the window)
+      const sdock = Math.max(0.55, Math.min(1, (vw - 20) / 580));
+      const dockOffset = Math.round((534 / 2) * s + 14);
       root.setProperty("--si", Math.max(0.28, si).toFixed(4));
-      root.setProperty("--s1", Math.max(0.24, s1).toFixed(4));
-      root.setProperty("--s2", Math.max(0.22, s2).toFixed(4));
-      root.setProperty("--sdock", Math.max(0.55, sdock).toFixed(4));
-      currentS2 = Math.max(0.22, s2);
+      root.setProperty("--s", s.toFixed(4));
+      root.setProperty("--dock-offset", dockOffset + "px");
+      root.setProperty("--sdock", sdock.toFixed(4));
+      currentS2 = s;
     }
     updateLockedLayout();
     window.addEventListener("resize", updateLockedLayout);
