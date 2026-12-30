@@ -1,0 +1,2908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>amitha.exe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@600;700&family=Inter:wght@500;700;800&family=JetBrains+Mono:wght@600;700&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #fbf7f0;
+      --paper-ink: #1e1c1a;
+      --cobalt: #0038d8;
+      --pink-blob: #f9b3ca;
+      --pink-tape: #f8a1c0;
+      --pink-mark: #ff4f93;
+      --yellow: #ffe25a;
+      --yellow-note: #fef3a6;
+      --lilac: #d6c5fa;
+      --orange: #ff7b1c;
+      --lavender-grid: #ece4ff;
+      --teal: #18d4be;
+      --ink: #1e1c1a;
+      --border: 2px solid var(--ink);
+      --shadow-sm: 4px 4px 0 var(--ink);
+      --font-hand: "Caveat", cursive;
+      --font-brush: "Caveat", "Permanent Marker", cursive;
+      --font-display: "Fredoka", "Inter", sans-serif;
+      --font-serif: "Playfair Display", Georgia, serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --font-sans: "Inter", -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      font-family: var(--font-sans);
+      background-color: #f0e8da;
+      background-image: radial-gradient(rgba(30,28,26,0.08) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Soft paper grain */
+    .paper-tex {
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(rgba(0,0,0,0.025) 1px, transparent 1px),
+        radial-gradient(rgba(160,120,80,0.03) 1px, transparent 1px);
+      background-size: 14px 14px, 23px 23px;
+      background-position: 0 0, 7px 11px;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Uniform scale engine: keeps exact desktop layout locked at EVERY aspect ratio */
+    .stage1-lock {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 940px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transform: translate(-50%, -50%) scale(var(--s1, 1));
+      transform-origin: center center;
+      z-index: 10;
+    }
+    .stage1-lock.active { display: flex; }
+
+    .stage2-lock {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1496px;
+      height: 640px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-50%, -50%) scale(var(--s2, 1));
+      transform-origin: center center;
+      z-index: 10;
+    }
+    .stage2-lock.active { display: flex; }
+
+    .dock-fixed-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      transform: translateX(-50%) scale(var(--sdock, 1));
+      transform-origin: center bottom;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    /* ===== MINIMAL ZINE BROWSER WINDOW ===== */
+    .win {
+      background: var(--paper);
+      border: var(--border);
+      border-radius: 12px;
+      box-shadow: 7px 7px 0 rgba(30,28,26,0.14);
+      overflow: hidden;
+    }
+    .win-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: transparent;
+      user-select: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .dots { display: flex; gap: 6px; flex-shrink: 0; }
+    .dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      border: 1.8px solid var(--ink);
+      background: #fff;
+    }
+    .dot.close { background: #ff5f57; cursor: pointer; }
+    .dot.min   { background: #febc2e; }
+    .dot.max   { background: #28c840; }
+    .win-title { flex: 1; text-align: center; padding-right: 36px; opacity: 0.72; }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 13px;
+      background: var(--yellow);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 2.5px 2.5px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn:hover { transform: translate(-1px, -1px); box-shadow: 3.5px 3.5px 0 var(--ink); }
+    .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+    .btn.white { background: #fff; }
+    .btn.teal { background: var(--teal); }
+    .btn.lilac { background: var(--lilac); }
+
+    /* ===== STAGE 0: INTRO ("amitha.exe": More than just a CV.) ===== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+      background-color: #fbf7f0;
+      background-image: radial-gradient(rgba(30,28,26,0.08) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      overflow: hidden;
+    }
+    .overlay.gone { display: none; }
+
+    .intro-bg-grid {
+      position: fixed;
+      left: -30px;
+      bottom: -45px;
+      width: 220px;
+      height: 170px;
+      border-radius: 50% 60% 40% 0 / 60% 55% 0 0;
+      background-color: #eae1ff;
+      background-image:
+        linear-gradient(rgba(130, 102, 204, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(130, 102, 204, 0.22) 1px, transparent 1px);
+      background-size: 16px 16px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .intro-wrap {
+      position: relative;
+      z-index: 2;
+      width: 468px;
+      flex-shrink: 0;
+      transform: scale(var(--si, 1));
+      transform-origin: center center;
+    }
+    .intro-deco-rays {
+      position: absolute;
+      left: -38px;
+      top: 70px;
+      width: 30px;
+      height: 36px;
+      pointer-events: none;
+    }
+    .intro-deco-star {
+      position: absolute;
+      right: -38px;
+      top: -12px;
+      width: 36px;
+      height: 36px;
+      pointer-events: none;
+    }
+
+    .intro-box {
+      width: 100%;
+      background: #fffdf8;
+      border: 2.2px solid var(--ink);
+      border-radius: 13px;
+      box-shadow: 5px 5px 0 var(--ink);
+      overflow: hidden;
+      animation: popIn 0.35s cubic-bezier(.22,1.25,.36,1);
+    }
+    .intro-box .win-bar {
+      background: #fbf7f0;
+      border-bottom: 1.8px solid var(--ink);
+      padding: 7px 12px;
+    }
+    .intro-body {
+      padding: 20px 22px 22px 26px;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .intro-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .intro-headline {
+      position: relative;
+      font-family: var(--font-display);
+      font-size: clamp(27px, 4.2vw, 33px);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      transform: rotate(-1.5deg);
+    }
+    .intro-headline-ticks {
+      position: absolute;
+      right: -22px;
+      top: -3px;
+      width: 20px;
+      height: 18px;
+      pointer-events: none;
+    }
+    .intro-cv-hl {
+      display: inline-block;
+      background: var(--yellow);
+      padding: 0 7px 2px;
+      border-radius: 6px;
+      transform: rotate(1.2deg);
+    }
+    .intro-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.48;
+      color: #3d3732;
+      max-width: 215px;
+    }
+    .intro-cta-wrap {
+      position: relative;
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .intro-enter-btn {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 8px 26px;
+      background: var(--yellow);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 0 3px 0 var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+    .intro-enter-btn:hover {
+      transform: translate(-1px, -1.5px);
+      box-shadow: 1px 4.5px 0 var(--ink);
+      background: #ffe875;
+    }
+    .intro-enter-btn:active {
+      transform: translate(0, 1.5px);
+      box-shadow: 0 1.5px 0 var(--ink);
+    }
+    .intro-pink-ticks {
+      position: absolute;
+      right: -19px;
+      top: -12px;
+      width: 19px;
+      height: 19px;
+      pointer-events: none;
+    }
+    .intro-cursor {
+      position: absolute;
+      right: -10px;
+      bottom: -14px;
+      width: 22px;
+      height: 24px;
+      pointer-events: none;
+      filter: drop-shadow(1px 2px 0 rgba(30,28,26,0.18));
+    }
+    .intro-right {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .intro-folder-svg {
+      width: 100%;
+      max-width: 184px;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* ===== STAGE 1: ILLUSTRATED ZINE CANVAS (locked 940px 16:9) ===== */
+    .collage-win {
+      width: 940px;
+      flex-shrink: 0;
+      display: none;
+      position: relative;
+      border-width: 2px;
+    }
+    .collage-win.active {
+      display: block;
+      animation: popIn 0.35s cubic-bezier(.22,1.25,.36,1);
+    }
+    .collage-win.shoved {
+      animation: smashOut 0.42s cubic-bezier(.6,0,.9,.35) forwards;
+    }
+
+    .collage-canvas {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+    }
+
+    /* Window dots floating directly on the top-left of canvas like the style ref */
+    .floating-dots {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      z-index: 30;
+      display: flex;
+      gap: 7px;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+    }
+    .scene.active { display: block; animation: fadeIn 0.25s ease-out; }
+
+    /* ===== HERO SCENE (0: Meet Amitha + live Interaction Designer & Creative Tinkerer popups!) ===== */
+    .hero-scene {
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+        radial-gradient(rgba(160,120,80,0.035) 1px, transparent 1px);
+      background-size: 14px 14px, 24px 24px;
+      background-position: 0 0, 8px 12px;
+    }
+
+    /* Torn lavender graph paper corner (bottom-left) */
+    .torn-corner {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 28%;
+      height: 44%;
+      background-color: var(--lavender-grid);
+      background-image:
+        linear-gradient(to right, rgba(124, 92, 214, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(124, 92, 214, 0.28) 1px, transparent 1px);
+      background-size: 20px 20px;
+      clip-path: polygon(0 4%, 12% 14%, 20% 24%, 34% 38%, 46% 48%, 57% 62%, 71% 74%, 84% 88%, 96% 100%, 0 100%);
+      z-index: 1;
+    }
+
+    /* Soft pastel pink organic blob behind Amitha */
+    .pink-blob {
+      position: absolute;
+      left: 26%;
+      bottom: -8%;
+      width: 34%;
+      height: 76%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* "meet Amitha." handwritten cobalt display title */
+    .hero-title {
+      position: absolute;
+      top: 6.5%;
+      left: 3.5%;
+      z-index: 8;
+      transform: rotate(-7deg);
+      transform-origin: left top;
+    }
+    /* Subtle font softening on hero title + annotations so nothing shouts */
+    .amitha-brush {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(58px, 7.6vw, 88px);
+      line-height: 0.92;
+      color: var(--cobalt);
+      letter-spacing: -0.025em;
+      margin-top: 2px;
+      text-shadow: none;
+    }
+    .meet-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: clamp(12.5px, 1.4vw, 16px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      background: #ffe97a;
+      box-shadow: none;
+      border-radius: 5px;
+      margin-left: 4px;
+    }
+    .anno-paper {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(17px, 1.9vw, 22px);
+      font-weight: 600;
+      line-height: 1.12;
+      padding: 9px 15px;
+      box-shadow: 2px 3px 0 rgba(30,28,26,0.1);
+    }
+    .pink-underlines {
+      width: 72%;
+      margin-top: 2px;
+      margin-left: 10%;
+      display: block;
+    }
+
+    /* Black burst lines around title & portrait */
+    .burst-svg {
+      position: absolute;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* Amitha's transparent bobblehead die-cut sticker character (laptop + pen!) */
+    .hero-photo-wrap {
+      position: absolute;
+      left: 28%;
+      bottom: 0%;
+      width: 28%;
+      height: 79%;
+      z-index: 6;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform-origin: center bottom;
+      animation: gentleSway 3.1s ease-in-out infinite;
+    }
+    .hero-sticker-img {
+      max-height: 100%;
+      max-width: 100%;
+      width: auto;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      filter: drop-shadow(0 0 0.85px rgba(30,28,26,0.28)) drop-shadow(0 8px 14px rgba(30,28,26,0.14));
+      display: block;
+    }
+
+    /* === TWO HERO ANNOTATIONS (pop in on exact spoken words!) === */
+    .anno {
+      position: absolute;
+      z-index: 12;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.45) rotate(var(--r, 0deg));
+      transition:
+        opacity 0.28s ease,
+        transform 0.42s cubic-bezier(.22,1.45,.36,1);
+    }
+    .anno.show {
+      opacity: 1;
+      transform: scale(1) rotate(var(--r, 0deg));
+    }
+    .anno-paper {
+      position: relative;
+      padding: 10px 18px;
+      font-family: var(--font-hand);
+      font-size: clamp(20px, 2.35vw, 28px);
+      font-weight: 700;
+      line-height: 1.02;
+      text-align: center;
+      color: var(--ink);
+      border-radius: 8px 18px 10px 14px;
+      box-shadow: 3px 4px 0 rgba(30,28,26,0.14);
+    }
+    .anno-lilac {
+      left: 11.5%;
+      top: 44%;
+      --r: -7deg;
+    }
+    .anno-lilac .anno-paper {
+      background: var(--lilac);
+      clip-path: polygon(2% 6%, 96% 0%, 100% 42%, 94% 96%, 4% 99%, 0% 52%);
+    }
+    .anno-yellow {
+      left: 54%;
+      top: 26%;
+      --r: 6deg;
+    }
+    .anno-yellow .anno-paper {
+      background: var(--yellow);
+      clip-path: polygon(3% 4%, 98% 0%, 99% 56%, 94% 99%, 2% 96%, 0% 44%);
+    }
+    .anno-arrow {
+      position: absolute;
+      pointer-events: none;
+    }
+    .anno-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-top: 2px;
+    }
+
+    /* Decorative zine shapes around hero */
+    .orange-star {
+      position: absolute;
+      top: 4%;
+      right: 26%;
+      width: 14%;
+      z-index: 3;
+      pointer-events: none;
+      animation: gentleSpin 16s linear infinite;
+    }
+    .pink-asterisk {
+      position: absolute;
+      left: 3.5%;
+      bottom: 28%;
+      width: 6.5%;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .yellow-rays {
+      position: absolute;
+      left: 17.5%;
+      bottom: 10%;
+      width: 6.5%;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    /* Right-side subtle editorial card stack (replaces loud stamp + sticky note!) */
+    .hero-stack {
+      position: absolute;
+      right: 3.5%;
+      top: 10%;
+      bottom: 8%;
+      width: 29.5%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 17px;
+      z-index: 8;
+    }
+    .hl-card-dark {
+      background: #1b1b1d;
+      color: #f6f2ea;
+      border-radius: 12px;
+      padding: 14px 16px;
+      transform: rotate(-1.6deg);
+      box-shadow: 0 10px 24px rgba(30,28,26,0.14);
+    }
+    .hl-kicker {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(246,242,234,0.68);
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      margin-bottom: 10px;
+    }
+    .hl-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    .hl-row:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+    .hl-ico {
+      flex: 0 0 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hl-name {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #fff;
+    }
+    .hl-desc {
+      font-family: var(--font-sans);
+      font-size: 10.2px;
+      line-height: 1.32;
+      color: rgba(246,242,234,0.78);
+      margin-top: 2px;
+    }
+
+    .edu-card-soft {
+      position: relative;
+      background: #fdf9f2;
+      border: 1.3px solid rgba(30,28,26,0.22);
+      border-radius: 12px;
+      padding: 15px 16px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 6px 16px rgba(30,28,26,0.06);
+    }
+    .edu-tape-soft {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 56px;
+      height: 14px;
+      background: rgba(248, 161, 192, 0.78);
+    }
+    .edu-kicker {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #4f4a45;
+      margin-bottom: 5px;
+    }
+    .edu-pill-serif {
+      display: inline-block;
+      background: #e5d8fc;
+      border-radius: 5px;
+      padding: 3px 10px 4px;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(16px, 1.9vw, 20px);
+      line-height: 1.1;
+      color: #1e1c1a;
+      white-space: nowrap;
+    }
+
+    .prev-card-soft {
+      position: relative;
+      background: #fdf9f2;
+      border: 1.6px solid #1e1c1a;
+      border-radius: 14px;
+      padding: 18px 18px 12px;
+      margin-top: 6px;
+      text-align: center;
+      font-family: var(--font-sans);
+      font-size: clamp(13px, 1.45vw, 15.5px);
+      font-weight: 500;
+      color: #1e1c1a;
+      letter-spacing: 0.01em;
+    }
+    .prev-tab {
+      position: absolute;
+      top: -13px;
+      left: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e5d8fc;
+      border-radius: 99px;
+      padding: 4px 12px;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #1e1c1a;
+    }
+    .prev-ticks {
+      position: absolute;
+      top: -18px;
+      right: 10px;
+      width: 28px;
+      height: 22px;
+      pointer-events: none;
+    }
+
+    /* ===== SCENE 1: 100 TABS OPEN (BROWSER BAR + SHRUBBING STICKER + THOUGHT CLOUDS) ===== */
+    .tabs-scene {
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(rgba(0,0,0,0.028) 1px, transparent 1px),
+        radial-gradient(rgba(160,120,80,0.03) 1px, transparent 1px);
+      background-size: 14px 14px, 24px 24px;
+    }
+    /* Soft pastel accent wash behind thought zone */
+    .brain-wash {
+      position: absolute;
+      right: 4%;
+      bottom: 8%;
+      width: 48%;
+      height: 62%;
+      border-radius: 54% 46% 42% 58% / 50% 44% 56% 50%;
+      background: linear-gradient(145deg, rgba(214,197,250,0.45), rgba(249,179,202,0.38));
+      z-index: 1;
+      pointer-events: none;
+    }
+    /* Real overflowing retro browser strip across top */
+    .overflow-browser {
+      position: absolute;
+      top: 44px;
+      left: 3.5%;
+      right: 3.5%;
+      background: #efe7d6;
+      border: 2.2px solid var(--ink);
+      border-radius: 9px;
+      box-shadow: 4px 4px 0 rgba(30,28,26,0.14);
+      overflow: hidden;
+      z-index: 8;
+    }
+    .ob-tabstrip {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 6px 6px 0;
+      min-height: 33px;
+      background: #dfd5c1;
+      overflow: hidden;
+    }
+    .ob-tab {
+      flex: 1 1 0;
+      min-width: 24px;
+      max-width: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      padding: 4px 6px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      background: #fffdf7;
+      border: 1.6px solid var(--ink);
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+      white-space: nowrap;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(10px) scaleX(0.6);
+      animation: tabPop 0.2s cubic-bezier(.22,1.4,.36,1) forwards;
+    }
+    .ob-tab .t-lbl { overflow: hidden; text-overflow: ellipsis; }
+    .ob-tab .t-x { opacity: 0.45; font-size: 8.5px; flex-shrink: 0; }
+    .ob-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 10px;
+      background: #fffdf7;
+      border-top: 1.8px solid var(--ink);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+    .ob-url {
+      flex: 1;
+      background: #f3ecdd;
+      border: 1.5px solid rgba(30,28,26,0.3);
+      border-radius: 99px;
+      padding: 2px 10px;
+      color: #5a5248;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ob-count {
+      background: var(--yellow);
+      border: 2px solid var(--ink);
+      border-radius: 99px;
+      padding: 2px 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .ob-count.hot {
+      background: var(--pink-mark);
+      color: #fff;
+      animation: counterShake 0.35s ease;
+    }
+
+    /* Bold marker callout under the tab bar ("on her browser") */
+    .browser-callout {
+      position: absolute;
+      top: 118px;
+      left: 5.5%;
+      z-index: 9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-hand);
+      font-size: clamp(22px, 2.7vw, 31px);
+      font-weight: 700;
+      color: var(--cobalt);
+      transform: rotate(-3deg);
+    }
+
+    /* ===== SCENE 1: CENTERED SHRUG STICKER + OVERFLOWING BROWSER BAR + ORBITING ICON HALO ===== */
+    .orbit-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .shrug-blob {
+      position: absolute;
+      left: 50%;
+      bottom: -8%;
+      transform: translateX(-50%);
+      width: 34%;
+      height: 70%;
+      border-radius: 52% 48% 42% 58% / 48% 44% 56% 52%;
+      background: rgba(214, 197, 250, 0.72);
+      z-index: 1;
+    }
+    /* Centered shrugging sticker gazing up toward her orbiting ideas */
+    .shrug-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 0%;
+      transform: translateX(-50%);
+      width: 34%;
+      height: 70%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 5;
+      transform-origin: center bottom;
+      animation: gentleCenterShrug 3s ease-in-out infinite;
+    }
+    @keyframes gentleCenterShrug {
+      0%, 100% { transform: translateX(-50%) rotate(-1deg); }
+      50%      { transform: translateX(-50%) rotate(1deg); }
+    }
+    /* Tilted hand-drawn orbital rings around her head */
+    .orbit-ring-svg {
+      position: absolute;
+      left: 50%;
+      top: 23%;
+      transform: translateX(-50%);
+      width: 56%;
+      height: 36%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .orbit-ring-svg.show { opacity: 1; }
+    .orbit-ring-back  { z-index: 3; }
+    .orbit-ring-front { z-index: 8; }
+
+    /* Static balanced pastel icon tiles around her head, popping in cleanly on cue! */
+    .orbit-item {
+      position: absolute;
+      width: 58px;
+      height: 46px;
+      border: 2.2px solid var(--ink);
+      border-radius: 7px;
+      box-shadow: 2.5px 3px 0 rgba(30,28,26,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9;
+      opacity: 0;
+      transform: scale(0.4) rotate(var(--r, 0deg));
+      transition: opacity 0.25s ease, transform 0.34s cubic-bezier(.22,1.45,.36,1);
+      pointer-events: none;
+    }
+    .orbit-item.show {
+      opacity: 1;
+      transform: scale(1) rotate(var(--r, 0deg));
+    }
+
+    .orbit-doodle {
+      position: absolute;
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .orbit-doodle.show { opacity: 1; }
+
+    /* Right-side "...and in her head" callout pill + loop arrow */
+    .mind-label {
+      position: absolute;
+      right: 4%;
+      top: 43%;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(19px, 2.25vw, 25px);
+      color: var(--ink);
+      transform: rotate(-3deg);
+      background: #ffe66b;
+      padding: 6px 16px 7px;
+      border-radius: 8px 14px 8px 12px;
+      box-shadow: 2.5px 3px 0 rgba(30,28,26,0.12);
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      white-space: nowrap;
+    }
+    .mind-label.show { opacity: 1; }
+    .mind-loop-arrow {
+      position: absolute;
+      right: 17%;
+      top: 53%;
+      width: 58px;
+      height: 50px;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .mind-loop-arrow.show { opacity: 1; }
+    .shrug-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+      object-position: center bottom;
+      filter: drop-shadow(0 0 0.85px rgba(30,28,26,0.28)) drop-shadow(0 8px 14px rgba(30,28,26,0.14));
+    }
+
+    /* (old .mind-label removed, unified above) */
+
+    .mind-tab {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 11px 7px 13px;
+      border: 1.9px solid var(--ink);
+      border-radius: 6px 14px 4px 4px;
+      box-shadow: 3.5px 4px 0 rgba(30,28,26,0.16);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      z-index: 8;
+      opacity: 0;
+      transform: scale(0.5) rotate(var(--r, 0deg));
+      transition: opacity 0.25s ease, transform 0.34s cubic-bezier(.22,1.4,.36,1);
+      white-space: nowrap;
+    }
+    .mind-tab .m-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      border: 1.4px solid var(--ink); background: #fff; flex-shrink: 0;
+    }
+    .mind-tab .m-x {
+      font-size: 11px; opacity: 0.45; margin-left: 2px;
+    }
+    .mind-tab.show {
+      opacity: 1;
+      transform: scale(1) rotate(var(--r, 0deg));
+      animation: tabFloat var(--fd, 3.6s) ease-in-out infinite;
+    }
+    .mind-arrow {
+      position: absolute;
+      left: 36%;
+      top: 30%;
+      width: 74px;
+      height: 44px;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .mind-arrow.show { opacity: 1; }
+
+    @keyframes tabFloat {
+      0%, 100% { translate: 0 0; }
+      50%      { translate: 0 -4px; }
+    }
+
+    @keyframes tabPop {
+      to { opacity: 1; transform: translateY(0) scaleX(1); }
+    }
+    @keyframes counterShake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-5deg) scale(1.08); }
+      75% { transform: rotate(5deg) scale(1.08); }
+    }
+    @keyframes gentleShrug {
+      0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+      50% { transform: rotate(1.5deg) translateY(-4px); }
+    }
+
+    /* ===== SCENE 2: FIGMA CLIFFHANGER ("jack of all trades, master of none...") ===== */
+    .jack-scene {
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(0,56,216,0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,56,216,0.09) 1px, transparent 1px);
+      background-size: 28px 28px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .jack-scene.active { display: flex; }
+    .figma-frame {
+      position: relative;
+      border: 2.5px solid var(--cobalt);
+      background: var(--yellow-note);
+      padding: 28px 46px;
+      text-align: center;
+      box-shadow: 8px 8px 0 rgba(0,56,216,0.14);
+      transform: rotate(-1.5deg);
+      animation: popIn 0.35s cubic-bezier(.22,1.3,.36,1);
+    }
+    .figma-label {
+      position: absolute; top: -22px; left: 0;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--cobalt);
+    }
+    .f-dot { position: absolute; width: 10px; height: 10px; background: #fff; border: 2px solid var(--cobalt); }
+    .f-dot.tl { top: -6px; left: -6px; }
+    .f-dot.tr { top: -6px; right: -6px; }
+    .f-dot.bl { bottom: -6px; left: -6px; }
+    .f-dot.br { bottom: -6px; right: -6px; }
+    .jack-sm { font-family: var(--font-hand); font-size: 32px; color: #3d3934; }
+    .jack-big { font-family: var(--font-hand); font-size: clamp(48px, 6.8vw, 76px); font-weight: 700; color: var(--cobalt); line-height: 0.9; }
+    .jack-end { font-family: var(--font-serif); font-style: italic; font-size: clamp(24px, 3.4vw, 36px); margin-top: 8px; }
+    .jack-end span { color: var(--pink-mark); text-decoration: underline wavy; }
+    .badge-chip {
+      position: absolute;
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10.5px; font-weight: 700;
+      padding: 6px 11px;
+    }
+
+    /* ===== SCENE 3: AMITHA'S 3-BEAT QUOTE PAYOFF (synced to amitha-quote.m4a!) ===== */
+    .quote-scene {
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(0,56,216,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,56,216,0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+      display: none;
+    }
+    .quote-scene.active { display: block; }
+    .quote-blob {
+      position: absolute;
+      left: 5%;
+      bottom: -8%;
+      width: 36%;
+      height: 78%;
+      border-radius: 56% 44% 48% 52% / 44% 52% 48% 56%;
+      background: rgba(214,197,250,0.82);
+      opacity: 0.9;
+      z-index: 1;
+      transition: background 0.35s ease;
+    }
+    .quote-blob.b-quote { background: rgba(214,197,250,0.78); }
+    .quote-blob.b-hi    { background: rgba(249,179,202,0.78); }
+
+    .q-char-wrap {
+      position: absolute;
+      left: 9%;
+      bottom: 0%;
+      width: 30%;
+      height: 80%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 6;
+    }
+    .q-char {
+      max-height: 100%;
+      max-width: 100%;
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+      object-position: center bottom;
+      filter: drop-shadow(0 0 0.85px rgba(30,28,26,0.28)) drop-shadow(0 8px 14px rgba(30,28,26,0.14));
+      animation: qPop 0.32s cubic-bezier(.22,1.4,.36,1);
+    }
+    @keyframes qPop {
+      from { opacity: 0.2; transform: scale(0.84) translateY(18px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .q-wave-badge {
+      position: absolute;
+      left: 33%;
+      top: 22%;
+      font-size: 46px;
+      z-index: 8;
+      display: none;
+      transform-origin: 70% 80%;
+      animation: waveHi 0.7s ease-in-out infinite;
+      filter: drop-shadow(2px 3px 0 rgba(30,28,26,0.18));
+    }
+    .q-wave-badge.show { display: block; }
+    @keyframes waveHi {
+      0%, 100% { transform: rotate(-14deg); }
+      50%      { transform: rotate(18deg); }
+    }
+
+    .q-panel {
+      position: absolute;
+      left: 42%;
+      right: 5%;
+      top: 15%;
+      bottom: 12%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 12px;
+      z-index: 8;
+      animation: fadeIn 0.26s ease-out;
+    }
+    .q-panel.show { display: flex; }
+
+    .q-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      background: linear-gradient(90deg, #ffe76e, #ffd84d);
+      color: var(--ink);
+      transform: rotate(-3deg);
+      box-shadow: 0 3px 8px rgba(30,28,26,0.12);
+      clip-path: polygon(1% 8%, 99% 0%, 97% 92%, 0% 98%);
+      display: inline-block;
+    }
+    /* Beat A specific editorial mix ("Excuse me," brush + "you gotta" clean sans + yellow "finish that quote." + purple quotes) */
+    .qa-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      background: var(--yellow);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      transform: rotate(-4deg);
+      display: inline-block;
+      position: absolute;
+      top: -22px;
+      left: 14px;
+      z-index: 5;
+    }
+    .qa-tape-grid {
+      position: absolute;
+      top: -12px;
+      left: 56%;
+      width: 78px;
+      height: 24px;
+      background-color: rgba(248, 150, 186, 0.86);
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px);
+      background-size: 9px 9px;
+      transform: rotate(3deg);
+      box-shadow: 0 2px 5px rgba(30,28,26,0.1);
+      z-index: 5;
+    }
+    .qa-row1 {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .qa-qmark {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 56px;
+      line-height: 0.5;
+      color: #8f74e8;
+      user-select: none;
+    }
+    .qa-excuse {
+      font-family: var(--font-hand);
+      font-weight: 700;
+      font-size: clamp(48px, 6.4vw, 76px);
+      color: var(--ink);
+      line-height: 0.86;
+      letter-spacing: -0.02em;
+    }
+    .qa-row2 {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-left: 8px;
+      white-space: nowrap;
+    }
+    .qa-sans {
+      font-family: var(--font-sans);
+      font-style: normal;
+      font-weight: 600;
+      font-size: clamp(19px, 2.1vw, 24px);
+      color: var(--ink);
+    }
+    .qa-finish {
+      position: relative;
+      display: inline-block;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(20px, 2.35vw, 27px);
+      color: var(--ink);
+      padding: 0 9px 2px;
+      z-index: 1;
+    }
+    .qa-finish::before {
+      content: "";
+      position: absolute;
+      left: -3px; right: -3px; bottom: 1px; top: 20%;
+      background: linear-gradient(92deg, #ffe76e, #ffd83d);
+      border-radius: 6px 14px 8px 12px;
+      transform: rotate(-1deg);
+      z-index: -1;
+      clip-path: polygon(1% 12%, 98% 0%, 100% 42%, 96% 96%, 1% 100%, 0% 48%);
+    }
+    .qa-arrow-up {
+      position: absolute;
+      left: 18%;
+      bottom: -36px;
+      width: 68px;
+      height: 44px;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .q-star-pink.is-yellow path { fill: #ffe24a; }
+    .q-sub-line {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(24px, 3vw, 34px);
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    /* Torn deckle-edge paper card with soft drop-shadow + pink corner tape */
+    .q-torn-wrap {
+      position: relative;
+      max-width: 96%;
+      filter: drop-shadow(0 8px 18px rgba(30,28,26,0.12));
+    }
+    .q-card {
+      position: relative;
+      background: #fdfbf5;
+      padding: 32px 30px 28px 34px;
+      transform: rotate(-1.5deg);
+      clip-path: polygon(
+        0% 4%, 4% 1%, 10% 3%, 18% 0.5%, 28% 2%, 39% 0%, 51% 2.5%, 62% 0.5%, 73% 2%, 85% 0%, 94% 2.5%, 99% 1%,
+        100% 14%, 98.5% 28%, 100% 46%, 98.5% 63%, 99.5% 81%, 98% 96%,
+        91% 99%, 79% 96.5%, 66% 99.5%, 52% 97%, 38% 99.5%, 23% 96.5%, 11% 99.5%, 2% 97%,
+        0% 84%, 1.5% 68%, 0% 50%, 1.5% 32%, 0% 16%
+      );
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--ink);
+    }
+    .q-tape-top {
+      position: absolute;
+      top: -14px;
+      left: 16px;
+      z-index: 4;
+    }
+    .q-tape-pink {
+      position: absolute;
+      top: -10px;
+      right: 18px;
+      width: 68px;
+      height: 24px;
+      background: rgba(248, 150, 186, 0.88);
+      transform: rotate(22deg);
+      box-shadow: 0 2px 6px rgba(30,28,26,0.12);
+      z-index: 4;
+    }
+    .q-quote-open {
+      font-family: var(--font-serif);
+      font-style: normal;
+      font-weight: 700;
+      font-size: 54px;
+      line-height: 0.4;
+      color: var(--ink);
+      margin-right: 4px;
+      vertical-align: -14px;
+    }
+    .q-card .old {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(22px, 2.75vw, 31px);
+      line-height: 1.24;
+      color: #2b2724;
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+    .q-card .finish {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.32;
+      color: var(--ink);
+      padding-left: 12px;
+    }
+    .q-card .lilac-brush {
+      position: relative;
+      display: inline-block;
+      font-weight: 700;
+      font-size: clamp(24px, 2.95vw, 34px);
+      padding: 0 11px 2px;
+      margin: 2px 0 4px -6px;
+      z-index: 1;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+    .q-card .lilac-brush::before {
+      content: "";
+      position: absolute;
+      left: -4px; right: -4px; bottom: 2px; top: 18%;
+      background: linear-gradient(92deg, rgba(203,180,248,0.85), rgba(214,197,250,0.92));
+      border-radius: 6px 14px 8px 12px;
+      transform: rotate(-0.8deg);
+      z-index: -1;
+      clip-path: polygon(1% 14%, 97% 0%, 100% 34%, 96% 96%, 2% 100%, 0% 56%);
+    }
+    .q-ticks-inline {
+      display: inline-block;
+      width: 30px; height: 28px;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+    .q-hi-pill {
+      display: inline-block;
+      position: relative;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(40px, 5vw, 58px);
+      color: var(--cobalt);
+      line-height: 1.05;
+      padding: 0 12px 4px;
+      z-index: 1;
+      letter-spacing: -0.02em;
+    }
+    .q-hi-pill::before {
+      content: "";
+      position: absolute;
+      left: -2px; right: -2px; bottom: 2px; top: 28%;
+      background: rgba(255, 226, 90, 0.9);
+      border-radius: 6px 14px 8px 12px;
+      transform: rotate(-1.2deg);
+      z-index: -1;
+    }
+    /* Editorial corner decorations for Scene 3 */
+    .q-grid-tl {
+      position: absolute; top: 0; right: 0; width: 20%; height: 28%;
+      background-color: var(--lavender-grid);
+      background-image:
+        linear-gradient(to right, rgba(124,92,214,0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(124,92,214,0.28) 1px, transparent 1px);
+      background-size: 18px 18px;
+      clip-path: polygon(18% 0, 100% 0, 100% 82%, 70% 56%, 40% 34%);
+      z-index: 1; pointer-events: none;
+    }
+    .q-grid-bl {
+      position: absolute; bottom: 0; left: 0; width: 16%; height: 34%;
+      background-color: var(--lavender-grid);
+      background-image:
+        linear-gradient(to right, rgba(124,92,214,0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(124,92,214,0.28) 1px, transparent 1px);
+      background-size: 18px 18px;
+      clip-path: polygon(0 18%, 26% 36%, 56% 68%, 88% 100%, 0 100%);
+      z-index: 1; pointer-events: none;
+    }
+    .q-star-pink {
+      position: absolute; left: 9%; bottom: 2%; width: 14%; z-index: 2; pointer-events: none;
+    }
+    .q-star-orange {
+      position: absolute; right: 4%; bottom: 8%; width: 11%; z-index: 5; pointer-events: none;
+    }
+    .q-swoosh {
+      position: absolute; left: 10%; bottom: 24%; width: 29%; z-index: 7; pointer-events: none;
+    }
+    .q-sparkles {
+      position: absolute; left: 12%; top: 15%; width: 52px; z-index: 7; pointer-events: none;
+    }
+
+    /* Footer bar inside collage */
+    .collage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #f3ecdd;
+      border-top: var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .step-dots { display: flex; gap: 6px; align-items: center; }
+    .step-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      border: 1.5px solid var(--ink); background: #fff; cursor: pointer;
+    }
+    .step-dot.on { background: var(--cobalt); }
+
+    /* ===== STAGE 2: TALKING-HEAD VIDEO WINDOW (locked 800px inside 1496px frame) ===== */
+    .main-win {
+      width: 800px;
+      flex-shrink: 0;
+      z-index: 10;
+      display: none;
+    }
+    .main-win.active { display: block; animation: burstIn 0.45s cubic-bezier(.22,1.35,.36,1); }
+    .video-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #1b1820; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-play-overlay {
+      position: absolute; inset: 0;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(24, 21, 28, 0.42);
+      z-index: 4;
+      cursor: pointer;
+    }
+    .video-play-overlay.show { display: flex; }
+    .video-play-overlay button {
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+      padding: 12px 22px; background: var(--yellow); color: var(--ink);
+      border: 2.5px solid var(--ink); border-radius: 10px;
+      box-shadow: 4px 4px 0 var(--ink); cursor: pointer;
+    }
+    .video-play-overlay button:hover { background: var(--lilac); }
+    .video-placeholder {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+      background: linear-gradient(135deg, #1d1a24 0%, #2b1d45 100%);
+      color: #fbf7f0; gap: 10px;
+    }
+    .pill { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 4px 10px; background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); }
+    .video-placeholder h2 { font-family: var(--font-hand); font-size: 36px; line-height: 1; }
+    .video-placeholder p { font-size: 13px; max-width: 470px; line-height: 1.5; color: #ddd6ea; }
+    .video-placeholder code { background: rgba(255,255,255,0.14); padding: 1px 6px; border-radius: 3px; color: var(--yellow); font-family: var(--font-mono); }
+
+    .controls { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #f3ecdd; border-top: var(--border); }
+    .scrubber { flex: 1; appearance: none; height: 10px; background: #fff; border: 2px solid var(--ink); cursor: pointer; }
+    .scrubber::-webkit-slider-thumb { appearance: none; width: 14px; height: 16px; background: var(--cobalt); border: 2px solid var(--ink); cursor: pointer; }
+    .time { font-family: var(--font-mono); font-size: 11px; font-weight: 700; min-width: 78px; text-align: right; }
+
+    /* ===== CLICKABLE SIDE POPUPS (locked inside 1496px Stage 2 frame, never overlaps video) ===== */
+    .popup-layer { position: absolute; inset: 0; pointer-events: none; z-index: 25; }
+    .popup {
+      position: absolute;
+      width: 318px;
+      background: #fffdf8;
+      border: 2.5px solid var(--ink);
+      border-radius: 15px;
+      box-shadow: 4px 4px 0 var(--ink);
+      pointer-events: auto;
+      opacity: 0;
+      transform: scale(0.86) translateY(10px);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(.22,1.25,.36,1);
+      overflow: hidden;
+    }
+    .popup.popup-left  { left: 14px; }
+    .popup.popup-right { right: 14px; }
+    .popup.visible { opacity: 1; transform: scale(1) translateY(0); }
+    .popup .win-bar {
+      cursor: grab;
+      background: transparent;
+      border-bottom: none;
+      padding: 8px 12px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .popup .win-bar .dots { gap: 6px; }
+    .popup .win-bar .dot { width: 10px; height: 10px; border-width: 1.5px; }
+    .popup-x {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 17px;
+      line-height: 1;
+      font-weight: 700;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+    .popup-x:hover { color: #d9386a; }
+    .popup-body { padding: 3px 11px 10px; background: transparent; }
+    .popup-card-link {
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 11px;
+      align-items: stretch;
+      text-decoration: none;
+      color: inherit;
+    }
+    .popup-thumb {
+      width: 108px;
+      min-height: 104px;
+      height: 100%;
+      border-radius: 11px;
+      border: 1.5px solid rgba(30,28,26,0.14);
+      background: #f2ede3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .popup-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .popup-thumb.is-contain {
+      background: #fff;
+      padding: 6px;
+      border-color: rgba(30,28,26,0.18);
+      align-self: center;
+      height: auto;
+      min-height: 74px;
+      aspect-ratio: 16 / 10;
+    }
+    .popup-thumb.is-contain.bg-gray {
+      background: #e6e6e6;
+      padding: 4px;
+      align-self: stretch;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+    .popup-thumb.is-contain.bg-red {
+      background: #e3000a;
+      padding: 6px;
+      border-color: rgba(30,28,26,0.12);
+      align-self: stretch;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+    .popup-thumb.is-contain img { object-fit: contain; }
+    .popup-content { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+    .popup-tag {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2.5px 8px;
+      border-radius: 999px;
+      color: #2b2435;
+      background: #e9dcff;
+      margin-bottom: 1px;
+    }
+    .popup-tag.pink { background: #fbd4e4; }
+    .popup-tag.mint { background: #ccf4dc; }
+    .popup-tag.sky  { background: #cdeafd; }
+    .popup-tag.gold { background: #fef3a6; }
+    .popup-label-wrap { position: relative; display: inline-flex; flex-direction: column; align-self: flex-start; margin-bottom: 1px; }
+    .popup-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+    .popup-ext { width: 12px; height: 12px; flex-shrink: 0; opacity: 0.78; }
+    .popup-pink-ul { width: 100%; max-width: 118px; height: 5px; margin-top: 1px; display: block; }
+    .popup-meta {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: #3f3934;
+      line-height: 1.34;
+      flex: 1;
+    }
+    .popup-cta {
+      align-self: flex-end;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      margin-top: 4px;
+      background: var(--yellow);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 2px 2px 0 var(--ink);
+      color: var(--ink);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .popup-card-link:hover .popup-cta { background: var(--lilac); transform: translate(-1px, -1px); }
+
+    /* ===== BOTTOM DOCK (never wraps into mobile stack) ===== */
+    .outro-dock { display: flex; flex-wrap: nowrap; justify-content: center; gap: 10px; z-index: 20; }
+    .dock-link {
+      display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+      color: var(--ink); background: var(--paper); border: var(--border); border-radius: 7px;
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 7px 14px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .dock-link:hover { transform: translate(-2px, -2px); background: var(--yellow); }
+    .dock-link.ig:hover { background: var(--pink-blob); }
+    .dock-link.outro-highlight { animation: bouncePop 0.55s ease; background: var(--yellow); }
+
+    .hint { font-family: var(--font-mono); font-size: 10.5px; color: #5d554c; text-align: center; max-width: 780px; }
+
+    @keyframes popIn { from { opacity: 0; transform: scale(0.84); } to { opacity: 1; transform: scale(1); } }
+    @keyframes fadeIn { from { opacity: 0.25; } to { opacity: 1; } }
+    @keyframes burstIn { 0% { opacity: 0; transform: scale(0.5) rotate(-3deg); } 70% { opacity: 1; transform: scale(1.02) rotate(0.6deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+    @keyframes smashOut { to { opacity: 0; transform: translateX(-110%) rotate(-7deg) scale(0.85); } }
+    @keyframes gentleSway { 0%, 100% { transform: rotate(-2deg) translateX(-2px); } 50% { transform: rotate(2deg) translateX(2px); } }
+    @keyframes gentleSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes bouncePop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+  </style>
+</head>
+<body>
+
+  <!-- ===== STAGE 0: INTRO ("amitha.exe": More than just a CV.) ===== -->
+  <div class="overlay" id="introOverlay">
+    <div class="intro-bg-grid" aria-hidden="true"></div>
+    <div class="intro-wrap">
+      <svg class="intro-deco-rays" viewBox="0 0 48 54" aria-hidden="true">
+        <path d="M 10 8 L 36 18 M 4 28 L 34 27 M 12 46 L 38 35" stroke="#ffcf33" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <svg class="intro-deco-star" viewBox="0 0 60 60" aria-hidden="true">
+        <path d="M 30 6 L 30 54 M 9 18 L 51 42 M 51 18 L 9 42" stroke="#f05a9b" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+      <div class="intro-box">
+        <div class="win-bar">
+          <div class="dots"><span class="dot close"></span><span class="dot min"></span><span class="dot max"></span></div>
+          <div class="win-title">amitha.exe</div>
+        </div>
+        <div class="intro-body">
+          <div class="intro-left">
+            <h1 class="intro-headline">
+              More than<br/>
+              just a <span class="intro-cv-hl">CV.</span>
+              <svg class="intro-headline-ticks" viewBox="0 0 32 30" aria-hidden="true">
+                <path d="M 4 14 L 16 3 M 10 20 L 28 10 M 14 27 L 30 22" stroke="#1e1c1a" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </h1>
+            <p class="intro-sub">A short tour through my projects, questions, and ways of making.</p>
+            <div class="intro-cta-wrap">
+              <button type="button" class="intro-enter-btn" id="yesBtn">Enter <span>→</span></button>
+              <svg class="intro-pink-ticks" viewBox="0 0 30 30" aria-hidden="true">
+                <path d="M 6 14 L 8 3 M 13 18 L 23 8 M 18 24 L 28 21" stroke="#f05a9b" stroke-width="3.2" stroke-linecap="round"/>
+              </svg>
+              <svg class="intro-cursor" viewBox="0 0 32 36" aria-hidden="true">
+                <path d="M 5 4 L 27 16 L 16 19 L 22 30 L 17 32 L 11 21 L 5 28 Z" fill="#fff" stroke="#1e1c1a" stroke-width="2.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="intro-right">
+            <svg class="intro-folder-svg" viewBox="0 0 320 260" aria-label="Folder of creative work">
+              <!-- Ground shadow -->
+              <ellipse cx="166" cy="236" rx="88" ry="9" fill="#1e1c1a"/>
+              <!-- Orbit swoosh behind/around icons -->
+              <path d="M 50 132 C 18 112, 42 78, 86 72" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 244 72 C 296 78, 300 124, 248 142" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Sparkles -->
+              <path d="M 228 20 L 231 30 L 241 33 L 231 36 L 228 46 L 225 36 L 215 33 L 225 30 Z" fill="#ffe25a" stroke="#1e1c1a" stroke-width="2" stroke-linejoin="round"/>
+              <!-- Back lilac folder flap -->
+              <path d="M 68 112 C 68 103, 75 97, 84 97 L 122 97 C 128 97, 134 100, 138 106 L 146 116 L 216 116 C 225 116, 232 123, 232 132 L 232 222 L 82 222 L 68 112 Z" fill="#cbb6f8" stroke="#1e1c1a" stroke-width="2.6" stroke-linejoin="round"/>
+              <!-- 5 floating pastel tiles inside the folder (matching Scene 1!) -->
+              <!-- Yellow lightbulb -->
+              <g transform="translate(114 28) rotate(-6)">
+                <rect width="74" height="50" rx="10" fill="#ffe978" stroke="#1e1c1a" stroke-width="2.4"/>
+                <circle cx="37" cy="21" r="9.5" fill="none" stroke="#1e1c1a" stroke-width="2.1"/>
+                <path d="M 32 30 L 42 30 M 33 34 L 41 34 M 37 7 L 37 10 M 24 14 L 26 16 M 50 14 L 48 16" stroke="#1e1c1a" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <!-- Pink video play -->
+              <g transform="translate(74 74) rotate(7)">
+                <rect width="66" height="46" rx="9" fill="#f9bed5" stroke="#1e1c1a" stroke-width="2.4"/>
+                <polygon points="28,14 28,32 43,23" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linejoin="round"/>
+              </g>
+              <!-- Green code </> -->
+              <g transform="translate(160 66) rotate(-5)">
+                <rect width="72" height="48" rx="9" fill="#c7f2be" stroke="#1e1c1a" stroke-width="2.4"/>
+                <text x="36" y="30" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="17" font-weight="700" fill="#1e1c1a">&lt;/&gt;</text>
+              </g>
+              <!-- Blue photo mountain -->
+              <g transform="translate(72 118) rotate(-3)">
+                <rect width="74" height="52" rx="9" fill="#b7dcf8" stroke="#1e1c1a" stroke-width="2.4"/>
+                <rect x="14" y="12" width="46" height="28" rx="3" fill="none" stroke="#1e1c1a" stroke-width="2"/>
+                <circle cx="25" cy="21" r="3" fill="#1e1c1a"/>
+                <path d="M 16 37 L 28 26 L 37 33 L 46 23 L 58 37" fill="none" stroke="#1e1c1a" stroke-width="2" stroke-linejoin="round"/>
+              </g>
+              <!-- Lilac 3D cube -->
+              <g transform="translate(148 112) rotate(11)">
+                <rect width="64" height="50" rx="9" fill="#dcd0fa" stroke="#1e1c1a" stroke-width="2.4"/>
+                <polygon points="32,12 45,19 45,33 32,40 19,33 19,19" fill="none" stroke="#1e1c1a" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M 19 19 L 32 26 L 45 19 M 32 26 L 32 40" fill="none" stroke="#1e1c1a" stroke-width="2" stroke-linejoin="round"/>
+              </g>
+              <!-- Front lilac folder flap (tilted open) -->
+              <path d="M 86 226 L 56 146 C 53 139, 58 132, 66 132 L 222 148 C 229 149, 234 155, 233 162 L 225 226 C 224 232, 218 236, 212 236 L 96 236 C 90 236, 87 231, 86 226 Z" fill="#d9c8fc" stroke="#1e1c1a" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M 142 176 L 146 188 L 158 192 L 146 196 L 142 208 L 138 196 L 126 192 L 138 188 Z" fill="#ffe25a" stroke="#1e1c1a" stroke-width="2.2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="stage">
+    <div class="stage1-lock" id="stage1Lock">
+      <!-- ===== STAGE 1: ILLUSTRATED ZINE CANVAS ===== -->
+      <section class="win collage-win" id="collageWin" aria-label="Annotated intro">
+      <div class="win-bar" style="background:#fbf7f0;border-bottom:var(--border);">
+        <div class="dots"><span class="dot close" id="replayFromCollage" title="Replay"></span><span class="dot min"></span><span class="dot max"></span></div>
+        <div class="win-title">amitha.exe</div>
+      </div>
+      <div class="collage-canvas">
+
+        <!-- ===== HERO SCENE (0): "Meet Amitha" + Live Interaction Designer & Creative Tinkerer Popups! ===== -->
+        <div class="scene hero-scene active" data-scene="0">
+          <!-- Torn lavender graph-paper corner -->
+          <div class="torn-corner"></div>
+
+          <!-- Soft pink organic blob behind Amitha -->
+          <svg class="pink-blob" viewBox="0 0 320 380" preserveAspectRatio="none">
+            <path d="M 65 80 C 120 12, 240 20, 286 92 C 330 162, 300 250, 315 380 L 0 380 C 18 280, -8 188, 65 80 Z" fill="#f9b3ca" opacity="0.88"/>
+          </svg>
+
+          <!-- Bold title: yellow highlighter "meet" + cobalt brush "Amitha." + pink underlines -->
+          <div class="hero-title">
+            <div class="meet-pill">meet</div>
+            <div class="amitha-brush">Amitha.</div>
+            <svg class="pink-underlines" viewBox="0 0 260 28" preserveAspectRatio="none">
+              <path d="M 6 12 Q 110 2, 250 10" fill="none" stroke="#ff5c9c" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M 48 22 Q 140 15, 224 20" fill="none" stroke="#ff5c9c" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <!-- Black radial marker ticks next to title -->
+          <svg class="burst-svg" style="top:8%;left:34%;width:52px;height:52px;" viewBox="0 0 52 52">
+            <path d="M 10 30 L 22 6 M 20 34 L 38 14 M 26 42 L 48 32" stroke="#1e1c1a" stroke-width="3.8" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Orange spiky starburst toned down to subtle accent behind stack -->
+          <svg class="orange-star" style="top:3%;right:34%;width:9%;opacity:0.45;animation:none;" viewBox="0 0 120 120">
+            <path d="M60 4 L72 38 L108 24 L84 54 L118 72 L80 78 L86 116 L58 88 L28 112 L40 76 L2 66 L36 52 L16 20 L52 38 Z" fill="#ff9f5a"/>
+          </svg>
+
+          <!-- Pink asterisk (bottom-left, softer!) -->
+          <svg class="pink-asterisk" style="opacity:0.78;" viewBox="0 0 70 70">
+            <path d="M35 6 V64 M10 20 L60 50 M60 20 L10 50" stroke="#f27dab" stroke-width="6.5" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Yellow marker rays (left of portrait, softer!) -->
+          <svg class="yellow-rays" style="opacity:0.75;" viewBox="0 0 70 70">
+            <path d="M8 22 L44 30 M6 42 L48 40 M14 60 L44 50" stroke="#ffe169" stroke-width="5.5" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Center bobblehead sticker character (laptop + pen!) -->
+          <div class="hero-photo-wrap">
+            <img class="hero-sticker-img" src="amitha-sticker-laptop.png?v=4" alt="Amitha Mohandas sticker character with laptop and pen" />
+          </div>
+
+          <!-- Black radial marker ticks right of head -->
+          <svg class="burst-svg" style="top:22%;left:47%;width:36px;height:36px;opacity:0.65;" viewBox="0 0 44 44">
+            <path d="M 6 22 L 16 4 M 14 26 L 34 12 M 18 34 L 40 28" stroke="#1e1c1a" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+
+          <!-- === ANNOTATION 1: Pops in on "interaction designer by day" (1.15s) === -->
+          <div class="anno anno-lilac" id="annoIx">
+            <div class="anno-paper" style="font-family:var(--font-serif);font-style:italic;font-weight:600;font-size:clamp(16px,1.8vw,21px);line-height:1.14;padding:8px 14px;">
+              Interaction<br/>Designer
+              <span class="anno-sub">by day ☀</span>
+            </div>
+            <svg class="anno-arrow" style="right:-34px;top:36%;width:42px;height:38px;" viewBox="0 0 42 38">
+              <path d="M 4 10 Q 22 4, 34 28" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 24 25 L 35 30 L 38 18" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- === ANNOTATION 2: Pops in on "creative tinkerer by night" (3.25s) === -->
+          <div class="anno anno-yellow" id="annoCt" style="left:49.5%;top:17.5%;">
+            <div class="anno-paper" style="font-family:var(--font-serif);font-style:italic;font-weight:600;font-size:clamp(16px,1.8vw,21px);line-height:1.14;padding:8px 14px;">
+              Creative<br/>Tinkerer
+              <span class="anno-sub">by night ✦</span>
+            </div>
+            <svg class="anno-arrow" style="left:-40px;bottom:-22px;width:54px;height:44px;" viewBox="0 0 58 46">
+              <path d="M 52 6 C 46 34, 18 42, 18 22 C 18 10, 32 14, 24 28 C 18 36, 8 34, 5 26" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 2 34 L 5 24 L 14 29" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Subtle little lilac arrow pointing into the Master's card -->
+          <svg class="burst-svg" style="right:36%;top:57%;width:32px;height:22px;opacity:0.75;" viewBox="0 0 32 22">
+            <path d="M 2 14 Q 14 14, 27 8" fill="none" stroke="#a083f0" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M 20 3 L 29 7 L 23 16" fill="none" stroke="#a083f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+          <!-- === RIGHT-SIDE SUBTLE EDITORIAL CARD STACK === -->
+          <aside class="hero-stack">
+            <!-- 1. Dark highlights card -->
+            <div class="hl-card-dark">
+              <div class="hl-kicker">A few highlights</div>
+              <div class="hl-row">
+                <div class="hl-ico">
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </div>
+                <div>
+                  <div class="hl-name">InSync</div>
+                  <div class="hl-desc">Selected for Florence Biennale XV, 2025</div>
+                </div>
+              </div>
+              <div class="hl-row">
+                <div class="hl-ico">
+                  <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="9" r="6" fill="#ffd83d"/><path d="M9 14.5l-2 7.5 5-2.6 5 2.6-2-7.5" fill="#ffd83d"/></svg>
+                </div>
+                <div>
+                  <div class="hl-name">NaviBus</div>
+                  <div class="hl-desc">Bronze Medal · World Usability Day Design Challenge 2024</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Soft cream Master's card with pink tape strip -->
+            <div class="edu-card-soft">
+              <span class="edu-tape-soft"></span>
+              <svg viewBox="0 0 28 24" width="24" height="22" style="flex-shrink:0;opacity:0.82;">
+                <path d="M2 9l12-6 12 6-12 6L2 9z" fill="none" stroke="#1e1c1a" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M7 12v5.5c0 1.4 3.1 2.8 7 2.8s7-1.4 7-2.8V12" fill="none" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M24 10v7" stroke="#1e1c1a" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <div>
+                <div class="edu-kicker">Wrapping up my Master’s in</div>
+                <span class="edu-pill-serif">New Media Design</span>
+              </div>
+            </div>
+
+            <!-- 3. Outlined Previously At pill card -->
+            <div class="prev-card-soft">
+              <span class="prev-tab">
+                <svg viewBox="0 0 18 16" width="12" height="11"><rect x="1.5" y="4.5" width="15" height="9.5" rx="2" fill="none" stroke="#1e1c1a" stroke-width="1.6"/><path d="M6 4.5V3a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0112 3v1.5" fill="none" stroke="#1e1c1a" stroke-width="1.6"/></svg>
+                Previously at
+              </span>
+              <svg class="prev-ticks" viewBox="0 0 28 22"><path d="M 4 16 L 10 4 M 13 18 L 20 8 M 20 20 L 26 15" stroke="#c86b8d" stroke-width="2" stroke-linecap="round"/></svg>
+              LEGO Group &nbsp;·&nbsp; Honeywell
+            </div>
+          </aside>
+        </div>
+
+        <!-- ===== SCENE 1: 100 TABS OPEN (overflowing browser bar + centered shrug + orbiting icon halo!) ===== -->
+        <div class="scene tabs-scene" data-scene="1">
+          <!-- Real overflowing browser chrome across the top -->
+          <div class="overflow-browser">
+            <div class="ob-tabstrip" id="obTabStrip"></div>
+            <div class="ob-bar">
+              <span>← → ↻</span>
+              <span class="ob-url">amitha-brain://currently-figuring-out-everything</span>
+              <span class="ob-count" id="obCount">tabs: <span id="projCount">0</span></span>
+            </div>
+          </div>
+
+          <div class="browser-callout">
+            <span style="font-size:26px;">↑</span> on her browser
+          </div>
+
+          <div class="orbit-stage">
+            <div class="shrug-blob"></div>
+
+            <!-- Back half of tilted motion-ring swoosh -->
+            <svg class="orbit-ring-svg orbit-ring-back" id="orbitRingBack" viewBox="0 0 540 200" preserveAspectRatio="none">
+              <path d="M 30 120 A 240 62 -10 0 1 510 80" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+              <path d="M 55 100 A 210 48 -10 0 1 485 68" fill="none" stroke="#1e1c1a" stroke-width="1.4" stroke-dasharray="10 8" stroke-linecap="round" opacity="0.45"/>
+            </svg>
+
+            <!-- Centered shrugging side-eye + laptop sticker -->
+            <div class="shrug-wrap">
+              <img src="amitha-sticker-shrug.png?v=2" alt="Amitha shrugging with laptop" />
+            </div>
+
+            <!-- Front half of tilted motion-ring swoosh -->
+            <svg class="orbit-ring-svg orbit-ring-front" id="orbitRingFront" viewBox="0 0 540 200" preserveAspectRatio="none">
+              <path d="M 510 80 A 240 62 -10 0 1 30 120" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-dasharray="150 40 220 30" stroke-linecap="round" opacity="0.55"/>
+            </svg>
+
+            <!-- 6 Balanced static pastel icon tiles matching your reference, popping in right on cue! -->
+            <div class="orbit-item" id="oi0" style="left:25.5%;top:43%;--r:-6deg;background:#a9dcf9;">
+              <svg viewBox="0 0 24 24" width="23" height="23"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="#1e1c1a" stroke-width="1.9"/><circle cx="9" cy="10" r="1.5" fill="#1e1c1a"/><path d="M21 16l-5-5-6 6-3-3-4 4" fill="none" stroke="#1e1c1a" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="orbit-item" id="oi1" style="left:29.5%;top:31%;--r:-9deg;background:#f9aec6;">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 6l11 6-11 6V6z" fill="none" stroke="#1e1c1a" stroke-width="2" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="orbit-item" id="oi2" style="left:36.5%;top:22.5%;--r:-4deg;background:#ffe76a;">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1.2 1.7 1.3 2.5h5.4c.1-.8.5-1.7 1.3-2.5A6 6 0 0012 3z" fill="none" stroke="#1e1c1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="orbit-item" id="oi3" style="right:36.5%;top:22.5%;--r:6deg;background:#c5f2b3;">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14" fill="none" stroke="#1e1c1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="orbit-item" id="oi4" style="right:29.5%;top:32.5%;--r:8deg;background:#d9c8fc;">
+              <svg viewBox="0 0 24 24" width="23" height="23"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5" fill="none" stroke="#1e1c1a" stroke-width="1.9" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="orbit-item" id="oi5" style="right:30.5%;top:47%;--r:-3deg;background:#fbd0df;">
+              <svg viewBox="0 0 24 24" width="23" height="23"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="#1e1c1a" stroke-width="2.1" stroke-linecap="round"/></svg>
+            </div>
+
+            <!-- Subtle hand-drawn sparkles, marker ticks & yellow rays -->
+            <svg class="orbit-doodle" id="od1" style="left:28%;top:27%;width:28px;height:28px;" viewBox="0 0 28 28"><path d="M14 2l2.5 9.5L26 14l-9.5 2.5L14 26l-2.5-9.5L2 14l9.5-2.5z" fill="#ffe25a" stroke="#1e1c1a" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <svg class="orbit-doodle" id="od2" style="right:33%;top:55%;width:26px;height:26px;" viewBox="0 0 28 28"><path d="M14 2l2.5 9.5L26 14l-9.5 2.5L14 26l-2.5-9.5L2 14l9.5-2.5z" fill="#ffe25a" stroke="#1e1c1a" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <svg class="orbit-doodle" id="od3" style="left:53%;top:23%;width:32px;height:28px;" viewBox="0 0 32 28"><path d="M5 18L11 4M14 20L24 8M20 24L30 20" stroke="#1e1c1a" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <svg class="orbit-doodle" id="od4" style="left:33%;bottom:18%;width:42px;height:36px;" viewBox="0 0 42 36"><path d="M4 10l22 6M4 22l26-2M8 32l20-6" stroke="#ffe15c" stroke-width="4.5" stroke-linecap="round"/></svg>
+          </div>
+
+          <!-- Right-side "...and in her head" callout + curly arrow -->
+          <div class="mind-label" id="brainTitle">…and in her head</div>
+          <svg class="mind-loop-arrow" id="mindArrow" viewBox="0 0 64 54">
+            <path d="M 56 6 C 50 34, 24 44, 24 26 C 24 14, 38 18, 28 32 C 20 42, 10 38, 6 28" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M 2 36 L 6 26 L 15 31" fill="none" stroke="#1e1c1a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- ===== SCENE 2: FIGMA CLIFFHANGER ("jack of all trades, master of none...") ===== -->
+        <div class="scene jack-scene" data-scene="2">
+          <div class="badge-chip" style="top:14%;left:6%;background:var(--yellow);transform:rotate(-7deg);">⚠️ UNFINISHED QUOTE</div>
+          <div class="badge-chip" style="bottom:16%;right:6%;background:var(--pink-blob);transform:rotate(6deg);">wait for it…</div>
+          <div class="figma-frame">
+            <span class="figma-label">Frame 1080 × 1080</span>
+            <span class="f-dot tl"></span><span class="f-dot tr"></span>
+            <span class="f-dot bl"></span><span class="f-dot br"></span>
+            <div class="jack-sm">some say she’s a</div>
+            <div class="jack-big">jack of all trades</div>
+            <div class="jack-end">…and a <span>master of none.</span></div>
+          </div>
+        </div>
+
+        <!-- ===== SCENE 3: AMITHA'S REAL VOICE, EDITORIAL PAYOFF ===== -->
+        <div class="scene quote-scene" data-scene="3">
+          <!-- Cohesive torn lavender grid corners & collage accents -->
+          <div class="q-grid-tl"></div>
+          <div class="q-grid-bl"></div>
+          <svg class="q-star-pink" id="qStarLow" viewBox="0 0 120 120"><path d="M60 6 L72 42 L112 34 L82 62 L106 98 L66 78 L42 114 L38 74 L4 66 L36 46 L20 12 L54 40 Z" fill="#f992b7"/></svg>
+          <svg class="q-star-orange" viewBox="0 0 120 120"><path d="M60 4 L72 38 L108 24 L84 54 L118 72 L80 78 L86 116 L58 88 L28 112 L40 76 L2 66 L36 52 L16 20 L52 38 Z" fill="#ff7b1c"/></svg>
+          <svg class="q-sparkles" viewBox="0 0 60 56">
+            <path d="M22 4 L25 18 L38 22 L25 26 L22 40 L19 26 L6 22 L19 18 Z" fill="none" stroke="#1e1c1a" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M46 28 L48 36 L55 38 L48 40 L46 48 L44 40 L37 38 L44 36 Z" fill="none" stroke="#1e1c1a" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <div class="quote-blob" id="quoteBlob"></div>
+
+          <!-- Character sticker swaps smoothly: excuse pout -> shrug (then straight into real video!) -->
+          <div class="q-char-wrap">
+            <img class="q-char" id="qCharImg" src="amitha-sticker-excuse.png?v=4" alt="Amitha Mohandas" />
+          </div>
+          <svg class="q-swoosh" viewBox="0 0 280 80" preserveAspectRatio="none">
+            <path d="M 14 26 C 48 64, 212 66, 266 28" fill="none" stroke="#ffe25a" stroke-width="5.5" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Beat A: "Mm, excuse me, you gotta finish that quote." -->
+          <div class="q-panel show" id="qPanelA">
+            <div class="q-torn-wrap">
+              <span class="qa-kicker">WAIT A SECOND.</span>
+              <span class="qa-tape-grid"></span>
+              <div class="q-card" style="padding:36px 34px 32px 30px;">
+                <div class="qa-row1">
+                  <span class="qa-qmark" style="align-self:flex-start;margin-top:8px;">“</span>
+                  <span class="qa-excuse">Excuse me,</span>
+                  <svg class="q-ticks-inline" style="width:36px;height:36px;margin-left:2px;margin-top:-18px;" viewBox="0 0 36 36">
+                    <path d="M 6 16 L 16 4 M 12 22 L 28 12 M 16 28 L 32 26" stroke="#1e1c1a" stroke-width="3" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="qa-row2">
+                  <span class="qa-sans">you gotta</span>
+                  <span class="qa-finish">finish that quote.</span>
+                  <span class="qa-qmark" style="font-size:44px;margin-left:2px;transform:translateY(-8px);">”</span>
+                </div>
+              </div>
+              <svg class="qa-arrow-up" viewBox="0 0 68 44">
+                <path d="M 6 24 Q 32 42, 58 10" fill="none" stroke="#8f74e8" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M 46 11 L 60 8 L 59 22" fill="none" stroke="#8f74e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Beat B: "It goes by: a jack of all trades, a master of none, is often better than a master of one." -->
+          <div class="q-panel" id="qPanelB">
+            <div class="q-torn-wrap">
+              <span class="q-kicker q-tape-top">THE FULL QUOTE</span>
+              <span class="q-tape-pink"></span>
+              <div class="q-card">
+                <div class="old"><span class="q-quote-open">“</span>A jack of all trades is a master of none,</div>
+                <div class="finish">
+                  <span class="lilac-brush">but oftentimes better</span>
+                  <svg class="q-ticks-inline" viewBox="0 0 32 28"><path d="M 4 10 L 18 2 M 6 16 L 26 12 M 6 22 L 22 25" stroke="#1e1c1a" stroke-width="2.6" stroke-linecap="round"/></svg>
+                  <br/>than a master of one.<span style="font-weight:700;">”</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <audio id="narratorAudio" src="narrator.mp3?v=2" preload="auto"></audio>
+      <audio id="quoteAudio" src="amitha-quote-clean.mp3?v=1" preload="auto"></audio>
+
+      <div class="collage-footer">
+        <div class="step-dots" id="stepDots" title="Click dots to preview each beat"></div>
+        <span id="captionText" style="flex:1;text-align:center;">Hit <b>YES</b> or tap dots to preview</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+          <button class="btn white" id="muteBtn">🔊 Sound ON</button>
+          <button class="btn" id="skipToVideoBtn">Jump to video →</button>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <div class="stage2-lock" id="stage2Lock">
+      <!-- ===== STAGE 2: TALKING-HEAD VIDEO + CLICKABLE POPUPS ===== -->
+      <section class="win main-win" id="mainWin">
+      <div class="win-bar" style="background:#f3ecdd;border-bottom:var(--border);">
+        <div class="dots"><span class="dot close" id="replayAll" title="Replay from start"></span><span class="dot min"></span><span class="dot max"></span></div>
+        <div class="win-title">amitha.exe</div>
+      </div>
+
+      <div class="video-wrap">
+        <video id="video" preload="metadata" playsinline>
+          <source src="amitha-intro.mp4?v=1" type="video/mp4" />
+        </video>
+        <div class="video-play-overlay" id="videoPlayOverlay">
+          <button type="button" id="videoPlayOverlayBtn">▶ Play Video</button>
+        </div>
+        <div class="video-placeholder" id="placeholder">
+          <span class="pill">VIDEO MISSING</span>
+          <h2>Place <code>amitha-intro.mp4</code> next to this file</h2>
+          <p>The quote cuts right before <em>“So… hi, I’m Amitha”</em> and starts playing your real video straight away.</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn teal" id="playBtn">▶ Play</button>
+        <input class="scrubber" id="scrubber" type="range" min="0" max="228" step="0.1" value="0" />
+        <span class="time" id="timeLabel">0:00 / 3:48</span>
+        <button class="btn white" id="replayBtn" title="Replay from YES/NO">↺</button>
+      </div>
+    </section>
+
+      <div class="popup-layer" id="popupLayer" aria-live="polite"></div>
+    </div>
+
+    <div class="dock-fixed-wrap" id="dockWrap">
+      <nav class="outro-dock" id="outroDock">
+        <a class="dock-link" href="https://amithamohandas.github.io/portfolio/" target="_blank" rel="noopener">🌐 Work · Portfolio</a>
+        <a class="dock-link" href="https://www.linkedin.com/in/amitha-mohandas" target="_blank" rel="noopener">💼 Work · LinkedIn</a>
+        <a class="dock-link ig" href="https://www.instagram.com/YOUR_HANDLE/" target="_blank" rel="noopener">✨ Beyond Work · Instagram</a>
+      </nav>
+    </div>
+  </main>
+
+  <!-- Official YouTube IFrame Player API for background music -->
+  <div id="ytBgmWrap" style="position:fixed;width:1px;height:1px;left:-9999px;top:-9999px;overflow:hidden;pointer-events:none;" aria-hidden="true">
+    <div id="ytBgmPlayer"></div>
+  </div>
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script>
+    /* Exact timestamps synced to your ElevenLabs narrator.mp3 (~16s) + CLEANED amitha-quote-clean.mp3! */
+    const NARRATOR_FILE = "narrator.mp3?v=2";
+    const QUOTE_FILE = "amitha-quote-clean.mp3?v=1";
+    // Short breathing room after clicking YES so the browser & audio output wake up before "Meet Amitha."
+    const NARRATOR_START_DELAY_MS = 550;
+    // Volume balance (0.0 to 1.0), lowers ElevenLabs narrator to match your real voice level
+    const NARRATOR_VOLUME = 0.55;
+    const QUOTE_VOLUME = 1.0;
+    const VIDEO_VOLUME = 1.0;
+    // Stop quote audio right after "than a master of one." and before "So… hi, I'm Amitha."
+    // Nudge ±0.15s if you want a tighter or looser cut into amitha-intro.mp4.
+    const QUOTE_CUT_SEC = 9.05;
+    const DEMO_VIDEO_DURATION = 228;
+
+    // Narrator beats (clip: "narrator") + Amitha real-voice beats (clip: "quote")
+    // Exact timings matched directly to narrator.mp3 & amitha-quote-clean.mp3
+    const TIMELINE_STEPS = [
+      { scene: 0, clip: "narrator", startSec: 0.0,   ix: false, ct: false, inHead: false, qBeat: null, caption: "“Meet Amitha.”" },
+      { scene: 0, clip: "narrator", startSec: 1.15,  ix: true,  ct: false, inHead: false, qBeat: null, caption: "“An interaction designer by day…”" },
+      { scene: 0, clip: "narrator", startSec: 3.25,  ix: true,  ct: true,  inHead: false, qBeat: null, caption: "“…and a creative tinkerer by night.”" },
+      { scene: 1, clip: "narrator", startSec: 5.10,  ix: true,  ct: true,  inHead: false, qBeat: null, caption: "“About a hundred tabs open at once, on her browser…”" },
+      { scene: 1, clip: "narrator", startSec: 9.60,  ix: true,  ct: true,  inHead: true,  qBeat: null, caption: "“…and, well, in her head.”" },
+      { scene: 2, clip: "narrator", startSec: 11.75, ix: true,  ct: true,  inHead: false, qBeat: null, caption: "“Some say she’s a jack of all trades, master of none…”" },
+      { scene: 3, clip: "quote",    startSec: 0.0,   ix: true,  ct: true,  inHead: false, qBeat: "A",  caption: "Amitha: “Excuse me, you gotta finish that quote.”" },
+      { scene: 3, clip: "quote",    startSec: 3.85,  ix: true,  ct: true,  inHead: false, qBeat: "B",  caption: "“…but oftentimes better than a master of one.”" }
+    ];
+
+    // Synced directly to the spoken cues in amitha-intro.mp4 (3:48 / 228s)
+    // Horizontal retro-OS card style with real portfolio photos & logos
+    const POPUPS = [
+      // ---- PROJECT SHOWCASE BLOCK (1:11 - 1:29.5), symmetrically centered on 50% ----
+      {
+        id: "insync", side: "left", tag: "PROJECT", tagClass: "", start: 71.0, end: 89.5,
+        pos: { top: "calc(50% - 266px)" }, thumb: "proj-insync.png", thumbFit: "cover",
+        label: "InSync",
+        meta: "Interactive audiovisual installation turning movement into light & sound. Florence Biennale XV.",
+        cta: "View Project", url: "https://amithamohandas.github.io/portfolio/works/insync"
+      },
+      {
+        id: "hydropunk", side: "left", tag: "INSTALLATION", tagClass: "pink", start: 73.5, end: 89.5,
+        pos: { top: "calc(50% + 102px)" }, thumb: "proj-hydropunk.png", thumbFit: "cover",
+        label: "Hydropunk Sanctuary",
+        meta: "Speculative spatial work on water & future tech. Helsinki Design Week 2024.",
+        cta: "View Project", url: "https://amithamohandas.github.io/portfolio/works/hydropunksanctuary"
+      },
+      {
+        id: "navibus", side: "right", tag: "PROJECT", tagClass: "", start: 76.0, end: 89.5,
+        pos: { top: "calc(50% - 266px)" }, thumb: "proj-navibus.png", thumbFit: "contain-gray",
+        label: "NaviBus",
+        meta: "Multimodal transit UX for visually impaired riders. Bronze Award, WUD 2024.",
+        cta: "View Project", url: "https://amithamohandas.github.io/portfolio/works/navibus"
+      },
+      {
+        id: "spores", side: "right", tag: "INSTALLATION", tagClass: "pink", start: 78.5, end: 89.5,
+        pos: { top: "calc(50% - 82px)" }, thumb: "proj-spores.png", thumbFit: "cover",
+        label: "Spores of the Sky",
+        meta: "Ecological installation linking mycelium and rain. Echoes of Earth 2025.",
+        cta: "View Project", url: "https://amithamohandas.github.io/portfolio/works/spores-of-the-sky"
+      },
+      {
+        id: "wobbly", side: "left", tag: "PROJECT", tagClass: "", start: 81.0, end: 89.5,
+        pos: { top: "calc(50% - 82px)" }, thumb: "proj-wobbly.png", thumbFit: "cover",
+        label: "The Wobbly Way",
+        meta: "Tactile tabletop game using a motorized seat to spark parenting reflection.",
+        cta: "View Project", url: "https://amithamohandas.github.io/portfolio/works/thewobblyway"
+      },
+      {
+        id: "lifeinflow", side: "right", tag: "EXPLORATION", tagClass: "mint", start: 83.5, end: 89.5,
+        pos: { top: "calc(50% + 102px)" }, thumb: "proj-lifeinflow.png", thumbFit: "contain-gray",
+        label: "Life in Flow",
+        meta: "Kinetic Rube Goldberg sculpture tracing seven ages of life in motion.",
+        cta: "View Project", url: "https://amithamohandas.github.io/portfolio/lifeinflow"
+      },
+      // ---- INTERNSHIPS / JOBS BLOCK (1:31 - 1:43.5), dead vertical center, outside video ----
+      {
+        id: "honeywell", side: "left", tag: "INTERNSHIP", tagClass: "sky", start: 91.0, end: 102.5,
+        pos: { top: "calc(50% - 76px)" }, thumb: "logo-honeywell.png?v=2", thumbFit: "contain",
+        label: "Honeywell",
+        meta: "UX design for SI Assist, a fire-safety dashboard with human-in-the-loop GenAI flows.",
+        cta: "View Work", url: "https://amithamohandas.github.io/portfolio/works/si-assist"
+      },
+      {
+        id: "lego", side: "right", tag: "INTERNSHIP", tagClass: "sky", start: 92.5, end: 104.0,
+        pos: { top: "calc(50% - 76px)" }, thumb: "logo-lego.png?v=2", thumbFit: "contain-red",
+        label: "The LEGO Group",
+        meta: "Rapid hardware and play invention prototyping for the LEGO Smart Play platform.",
+        cta: "View Work", url: "https://amithamohandas.github.io/portfolio/works/lego---internship"
+      }
+    ];
+
+    /* ===== ELEMENTS ===== */
+    const introOverlay = document.getElementById("introOverlay");
+    const stage1Lock = document.getElementById("stage1Lock");
+    const stage2Lock = document.getElementById("stage2Lock");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const noNote = document.getElementById("noNote");
+    const collageWin = document.getElementById("collageWin");
+
+    /* ===== LOCKED UNIFORM SCALING FOR EVERY SCREEN & ASPECT RATIO ===== */
+    let currentS2 = 1;
+    function updateLockedLayout() {
+      const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const root = document.documentElement.style;
+      // Stage 0 intro box (468x240 + side doodles -> safe box 560x290)
+      const si = Math.min(1, (vw - 24) / 560, (vh - 24) / 290);
+      // Stage 1 collage window (940x610 + dock clearance)
+      const s1 = Math.min(1.06, (vw - 24) / 940, (vh - 82) / 610);
+      // Stage 2 video + side popup rails (1496x640 + dock clearance)
+      const s2 = Math.min(1.02, (vw - 16) / 1496, (vh - 76) / 640);
+      // Bottom dock (never wraps, shrinks smoothly on phones)
+      const sdock = Math.min(1, (vw - 20) / 580);
+      root.setProperty("--si", Math.max(0.28, si).toFixed(4));
+      root.setProperty("--s1", Math.max(0.24, s1).toFixed(4));
+      root.setProperty("--s2", Math.max(0.22, s2).toFixed(4));
+      root.setProperty("--sdock", Math.max(0.55, sdock).toFixed(4));
+      currentS2 = Math.max(0.22, s2);
+    }
+    updateLockedLayout();
+    window.addEventListener("resize", updateLockedLayout);
+    window.addEventListener("orientationchange", updateLockedLayout);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", updateLockedLayout);
+    const scenes = [...document.querySelectorAll(".scene")];
+    const annoIx = document.getElementById("annoIx");
+    const annoCt = document.getElementById("annoCt");
+    const stepDots = document.getElementById("stepDots");
+    const quoteBlob = document.getElementById("quoteBlob");
+    const qCharImg = document.getElementById("qCharImg");
+    const qPanelA = document.getElementById("qPanelA");
+    const qPanelB = document.getElementById("qPanelB");
+    const captionText = document.getElementById("captionText");
+    const narratorAudio = document.getElementById("narratorAudio");
+    const quoteAudio = document.getElementById("quoteAudio");
+    // Pre-buffer both clips as soon as the page opens so clicking YES never clips the first syllable
+    narratorAudio.volume = NARRATOR_VOLUME;
+    quoteAudio.volume = QUOTE_VOLUME;
+    narratorAudio.load();
+    quoteAudio.load();
+    const muteBtn = document.getElementById("muteBtn");
+    const skipToVideoBtn = document.getElementById("skipToVideoBtn");
+    const replayFromCollage = document.getElementById("replayFromCollage");
+    const projCount = document.getElementById("projCount");
+    const mainWin = document.getElementById("mainWin");
+    const replayAll = document.getElementById("replayAll");
+    const replayBtn = document.getElementById("replayBtn");
+    const video = document.getElementById("video");
+    video.volume = VIDEO_VOLUME;
+    const videoPlayOverlay = document.getElementById("videoPlayOverlay");
+    const videoPlayOverlayBtn = document.getElementById("videoPlayOverlayBtn");
+    const placeholder = document.getElementById("placeholder");
+    const playBtn = document.getElementById("playBtn");
+    const scrubber = document.getElementById("scrubber");
+    const timeLabel = document.getElementById("timeLabel");
+    const popupLayer = document.getElementById("popupLayer");
+    const outroDock = document.getElementById("outroDock");
+
+    /* ===== BACKGROUND MUSIC: YouTube IFrame API (lt5je1VIU48) + bgm.mp3 / built-in groove fallback ===== */
+    const YT_BGM_ID = "lt5je1VIU48";
+    let ytPlayer = null, ytReady = false, ytFailed = false, ytWanted = false, ytTargetVol = 26;
+    window.onYouTubeIframeAPIReady = function () {
+      try {
+        ytPlayer = new YT.Player("ytBgmPlayer", {
+          width: "1", height: "1", videoId: YT_BGM_ID,
+          playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: YT_BGM_ID, modestbranding: 1, rel: 0, playsinline: 1 },
+          events: {
+            onReady: () => {
+              ytReady = true;
+              ytPlayer.setVolume(ytTargetVol);
+              if (ytWanted && soundOn) {
+                stopSynthBgm();
+                ytPlayer.unMute();
+                ytPlayer.playVideo();
+              }
+            },
+            onError: () => {
+              ytFailed = true;
+              if (ytWanted && soundOn) startSynthBgm(ytTargetVol / 180);
+            }
+          }
+        });
+      } catch (_) { ytFailed = true; }
+    };
+
+    let bgmCtx = null, bgmMaster = null, bgmTimer = null, bgmStep = 0, bgmRunning = false;
+    const bgmAudio = new Audio();
+    bgmAudio.loop = true; bgmAudio.volume = 0.22;
+    let hasBgmFile = false;
+    bgmAudio.src = "bgm.mp3";
+    bgmAudio.addEventListener("canplaythrough", () => { hasBgmFile = true; });
+
+    function ensureBgmCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!bgmCtx) {
+        bgmCtx = new AC();
+        bgmMaster = bgmCtx.createGain();
+        bgmMaster.gain.value = 0.14;
+        bgmMaster.connect(bgmCtx.destination);
+      }
+      if (bgmCtx.state === "suspended") bgmCtx.resume().catch(() => {});
+      return bgmCtx;
+    }
+    function playChord(notes, time, dur) {
+      notes.forEach((freq) => {
+        const osc = bgmCtx.createOscillator(), f = bgmCtx.createBiquadFilter(), g = bgmCtx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(freq, time);
+        f.type = "lowpass"; f.frequency.setValueAtTime(1100, time);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.exponentialRampToValueAtTime(0.09, time + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        osc.connect(f); f.connect(g); g.connect(bgmMaster);
+        osc.start(time); osc.stop(time + dur + 0.05);
+      });
+    }
+    function playPluck(freq, time) {
+      const osc = bgmCtx.createOscillator(), g = bgmCtx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(freq, time);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.11, time + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+      osc.connect(g); g.connect(bgmMaster);
+      osc.start(time); osc.stop(time + 0.24);
+    }
+    function playKick(time) {
+      const osc = bgmCtx.createOscillator(), g = bgmCtx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(125, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+      g.gain.setValueAtTime(0.28, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+      osc.connect(g); g.connect(bgmMaster); osc.start(time); osc.stop(time + 0.16);
+    }
+    function playHat(time, accent) {
+      const bs = Math.floor(bgmCtx.sampleRate * 0.035), buf = bgmCtx.createBuffer(1, bs, bgmCtx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < bs; i++) d[i] = Math.random() * 2 - 1;
+      const src = bgmCtx.createBufferSource(); src.buffer = buf;
+      const hp = bgmCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.setValueAtTime(6500, time);
+      const g = bgmCtx.createGain(); g.gain.setValueAtTime(accent ? 0.055 : 0.03, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
+      src.connect(hp); hp.connect(g); g.connect(bgmMaster); src.start(time);
+    }
+    function startSynthBgm(level = 0.14) {
+      const ctx = ensureBgmCtx(); if (!ctx) return;
+      bgmMaster.gain.setTargetAtTime(level, ctx.currentTime, 0.08);
+      if (bgmRunning) return;
+      bgmRunning = true;
+      const chords = [[174.61,220,261.63,329.63],[196,246.94,293.66,329.63],[164.81,196,246.94,293.66],[220,261.63,329.63,392]];
+      const melody = [523.25,0,659.25,587.33,0,659.25,783.99,659.25];
+      const tick = () => {
+        if (!bgmRunning || !soundOn) return;
+        const now = ctx.currentTime, barIdx = Math.floor(bgmStep / 8) % chords.length, inBar = bgmStep % 8;
+        if (inBar === 0) playChord(chords[barIdx], now, 2.05);
+        if (inBar === 0 || inBar === 4 || inBar === 6) playKick(now);
+        playHat(now, inBar === 2 || inBar === 6);
+        if (melody[inBar] && barIdx % 2 === 0) playPluck(melody[inBar], now);
+        bgmStep++;
+      };
+      tick(); bgmTimer = setInterval(tick, 278);
+    }
+    function startBgm(level = 0.14) {
+      if (!soundOn) return;
+      if (hasBgmFile) { bgmAudio.volume = Math.min(0.4, level * 1.4); bgmAudio.play().catch(() => {}); return; }
+      ytWanted = true;
+      ytTargetVol = Math.round(Math.min(45, Math.max(8, level * 175)));
+      if (!ytFailed && ytReady && ytPlayer && typeof ytPlayer.playVideo === "function") {
+        stopSynthBgm(); ytPlayer.setVolume(ytTargetVol); ytPlayer.unMute(); ytPlayer.playVideo(); return;
+      }
+      startSynthBgm(level);
+    }
+    function duckBgm(level = 0.05) {
+      if (hasBgmFile) { bgmAudio.volume = Math.min(0.35, level * 1.4); return; }
+      ytTargetVol = Math.round(Math.min(45, Math.max(6, level * 175)));
+      if (!ytFailed && ytReady && ytPlayer && typeof ytPlayer.setVolume === "function") ytPlayer.setVolume(ytTargetVol);
+      if (bgmCtx && bgmMaster) bgmMaster.gain.setTargetAtTime(level, bgmCtx.currentTime, 0.15);
+    }
+    function stopSynthBgm() { bgmRunning = false; clearInterval(bgmTimer); bgmTimer = null; }
+    function stopBgm() {
+      ytWanted = false;
+      if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === "function") { try { ytPlayer.pauseVideo(); } catch (_) {} }
+      bgmAudio.pause(); stopSynthBgm();
+    }
+
+    /* ===== STEP DOTS (let user preview every beat & expression!) ===== */
+    let soundOn = true;
+    TIMELINE_STEPS.forEach((step, idx) => {
+      const d = document.createElement("span");
+      d.className = "step-dot" + (idx === 0 ? " on" : "");
+      d.title = step.caption;
+      d.addEventListener("click", () => {
+        clearStageTimers();
+        applyStep(idx);
+        if (!soundOn) return;
+        const player = step.clip === "quote" ? quoteAudio : narratorAudio;
+        player.volume = step.clip === "quote" ? QUOTE_VOLUME : NARRATOR_VOLUME;
+        player.muted = !soundOn;
+        player.currentTime = step.startSec;
+        if (step.clip === "quote") {
+          player.ontimeupdate = () => {
+            if (player.currentTime >= QUOTE_CUT_SEC) {
+              player.pause();
+              player.ontimeupdate = null;
+            }
+          };
+        }
+        player.play().catch(() => {});
+      });
+      stepDots.appendChild(d);
+    });
+
+    muteBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      muteBtn.textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+      narratorAudio.muted = !soundOn;
+      quoteAudio.muted = !soundOn;
+      video.muted = !soundOn;
+      if (!soundOn) stopBgm();
+      else startBgm(collageWin.classList.contains("active") ? 0.14 : 0.05);
+    });
+
+    let hasVideo = false;
+    function markVideoReady() {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+      hasVideo = true;
+      placeholder.style.display = "none";
+      scrubber.max = video.duration;
+      updateTimeLabel(video.currentTime || 0, video.duration);
+    }
+    video.addEventListener("loadedmetadata", markVideoReady);
+    video.addEventListener("canplay", markVideoReady);
+    video.addEventListener("play", () => { videoPlayOverlay.classList.remove("show"); });
+    if (video.readyState >= 1) markVideoReady();
+    videoPlayOverlay.addEventListener("click", startPlayback);
+    videoPlayOverlayBtn.addEventListener("click", (e) => { e.stopPropagation(); startPlayback(); });
+
+    const noReplies = ["Bold click. Try YES instead :)", "Promise it's under 80 seconds!", "I'll wait right here."];
+    let noCount = 0;
+    if (noBtn && noNote) noBtn.addEventListener("click", () => { noNote.textContent = noReplies[noCount++ % noReplies.length]; });
+    yesBtn.addEventListener("click", startCollage);
+    skipToVideoBtn.addEventListener("click", enterVideoStage);
+    replayFromCollage.addEventListener("click", resetToStart);
+    replayAll.addEventListener("click", resetToStart);
+    replayBtn.addEventListener("click", resetToStart);
+
+    /* ===== STAGE 1: HERO + ANNOTATIONS + 100 TABS STATIC HALO + FIGMA + QUOTE PAYOFF ===== */
+    let stageTimers = [], stickyTimers = [], syncTimer = null, sequenceRunId = 0, currentStepIdx = -1;
+
+    function stopOrbit() { /* static pop-in halo, no spinning loop */ }
+
+    function clearStageTimers() {
+      sequenceRunId++;
+      stageTimers.forEach(clearTimeout);
+      stickyTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
+      clearInterval(syncTimer);
+      inHeadTimers.forEach(clearTimeout);
+      stageTimers = []; stickyTimers = []; inHeadTimers = []; syncTimer = null;
+      narratorAudio.onended = null; narratorAudio.onerror = null; narratorAudio.ontimeupdate = null; narratorAudio.pause();
+      quoteAudio.onended = null; quoteAudio.onerror = null; quoteAudio.ontimeupdate = null; quoteAudio.pause();
+    }
+
+    const qStarLow = document.getElementById("qStarLow");
+    function applyQuoteBeat(beat) {
+      qPanelA.classList.toggle("show", beat === "A");
+      qPanelB.classList.toggle("show", beat === "B");
+      quoteBlob.classList.remove("b-quote", "b-hi");
+      if (qStarLow) qStarLow.classList.toggle("is-yellow", beat === "A");
+
+      const wantSrc = beat === "A" ? "amitha-sticker-excuse.png?v=4" : "amitha-sticker-shrug.png?v=2";
+      if (beat === "B") quoteBlob.classList.add("b-quote");
+
+      if (!qCharImg.getAttribute("src").startsWith(wantSrc.split("?")[0])) {
+        qCharImg.style.animation = "none";
+        qCharImg.src = wantSrc;
+        void qCharImg.offsetWidth; // re-trigger pop animation on expression swap!
+        qCharImg.style.animation = "qPop 0.32s cubic-bezier(.22,1.4,.36,1)";
+      }
+    }
+
+    const IN_HEAD_IDS = ["orbitRingBack","orbitRingFront","brainTitle","mindArrow","od1","od2","od3","od4"];
+    const IN_HEAD_TILES = ["oi0","oi1","oi2","oi3","oi4","oi5"];
+    let inHeadTimers = [], inHeadShown = false;
+
+    function setInHeadVisible(show) {
+      inHeadTimers.forEach(clearTimeout);
+      inHeadTimers = [];
+      if (!show) {
+        inHeadShown = false;
+        [...IN_HEAD_IDS, ...IN_HEAD_TILES].forEach((id) => {
+          const node = document.getElementById(id);
+          if (node) node.classList.remove("show");
+        });
+        return;
+      }
+      if (inHeadShown) return;
+      inHeadShown = true;
+      IN_HEAD_IDS.forEach((id) => {
+        const node = document.getElementById(id);
+        if (node) node.classList.add("show");
+      });
+      IN_HEAD_TILES.forEach((id, i) => {
+        inHeadTimers.push(setTimeout(() => {
+          const node = document.getElementById(id);
+          if (node) node.classList.add("show");
+        }, i * 90));
+      });
+    }
+
+    function applyStep(stepIdx) {
+      if (stepIdx === currentStepIdx) return;
+      const prevScene = currentStepIdx >= 0 ? TIMELINE_STEPS[currentStepIdx].scene : -1;
+      currentStepIdx = stepIdx;
+      const step = TIMELINE_STEPS[stepIdx];
+
+      scenes.forEach((s, i) => s.classList.toggle("active", i === step.scene));
+      [...stepDots.children].forEach((d, i) => d.classList.toggle("on", i === stepIdx));
+      captionText.textContent = step.caption;
+
+      // Toggle the two hand-drawn hero annotations right on the canvas!
+      annoIx.classList.toggle("show", step.ix);
+      annoCt.classList.toggle("show", step.ct);
+
+      // Swap character pose + card inside Amitha's real voice payoff (Scene 3)!
+      if (step.qBeat) applyQuoteBeat(step.qBeat);
+
+      // Start overflowing browser tab bar when entering Scene 1!
+      if (step.scene !== 1) {
+        stopOrbit();
+        setInHeadVisible(false);
+      }
+      if (step.scene === 1 && prevScene !== 1) {
+        stickyTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
+        stickyTimers = [];
+        setInHeadVisible(false);
+
+        const strip = document.getElementById("obTabStrip");
+        const obCount = document.getElementById("obCount");
+        strip.innerHTML = "";
+        obCount.classList.remove("hot");
+        projCount.textContent = "0";
+
+        const tabItems = [
+          { ico: "🎨", txt: "figma", bg: "#fffdf7" },
+          { ico: "⚡", txt: "arduino", bg: "#fef3a6" },
+          { ico: "✨", txt: "insync", bg: "#fbd0df" },
+          { ico: "🧠", txt: "thesis", bg: "#d6c5fa" },
+          { ico: "🏫", txt: "eth_mml", bg: "#bae6fd" },
+          { ico: "🐍", txt: "servo", bg: "#c7f7d4" },
+          { ico: "🔊", txt: "shader", bg: "#ffd8b8" },
+          { ico: "📄", txt: "pdf(42)", bg: "#fffdf7" },
+          { ico: "🎧", txt: "lo-fi", bg: "#e9dcff" },
+          { ico: "☕", txt: "café", bg: "#fef3a6" },
+          { ico: "🐞", txt: "debug", bg: "#fbd0df" },
+          { ico: "∞",  txt: "3am", bg: "#c7f7d4" },
+          { ico: "💡", txt: "idea", bg: "#bae6fd" },
+          { ico: "📦", txt: "pcb_v2", bg: "#ffd8b8" }
+        ];
+
+        // If jumping straight to the "in her head" dot, show full tabs instantly!
+        if (step.inHead) {
+          tabItems.forEach((tb) => {
+            const el = document.createElement("div");
+            el.className = "ob-tab";
+            el.style.background = tb.bg;
+            el.innerHTML = `<span class="t-lbl">${tb.ico} ${tb.txt}</span><span class="t-x">×</span>`;
+            strip.appendChild(el);
+          });
+          projCount.textContent = "100!";
+          obCount.classList.add("hot");
+        } else {
+          // Spawn overflowing browser tabs across 5.1s -> ~8.0s ("both on her browser")
+          tabItems.forEach((tb, i) => {
+            stickyTimers.push(setTimeout(() => {
+              const el = document.createElement("div");
+              el.className = "ob-tab";
+              el.style.background = tb.bg;
+              el.innerHTML = `<span class="t-lbl">${tb.ico} ${tb.txt}</span><span class="t-x">×</span>`;
+              strip.appendChild(el);
+            }, i * 210));
+          });
+
+          // Counter races 0 -> 100! and turns hot pink right as "on her browser" plays (~8.4s)
+          let n = 0;
+          const countIv = setInterval(() => {
+            n = Math.min(100, n + (n < 30 ? 4 : n < 75 ? 6 : 5));
+            projCount.textContent = n >= 100 ? "100!" : String(n);
+            if (n >= 100) {
+              obCount.classList.add("hot");
+              clearInterval(countIv);
+            }
+          }, 165);
+          stickyTimers.push(countIv);
+        }
+      }
+
+      // Synced strictly to narratorAudio.currentTime >= 9.60 ("...and, well, in her head.")
+      if (step.scene === 1) {
+        setInHeadVisible(Boolean(step.inHead));
+      }
+    }
+
+    function playQuoteClip(runId) {
+      if (runId !== sequenceRunId) return;
+      clearInterval(syncTimer); syncTimer = null;
+
+      const quoteSteps = TIMELINE_STEPS.map((s, i) => ({ ...s, i })).filter((s) => s.clip === "quote");
+      applyStep(quoteSteps[0].i);
+
+      let finished = false;
+      const finish = () => {
+        if (finished || runId !== sequenceRunId) return;
+        finished = true;
+        clearInterval(syncTimer); syncTimer = null;
+        quoteAudio.onended = null;
+        quoteAudio.ontimeupdate = null;
+        quoteAudio.pause();
+        collageWin.classList.add("shoved");
+        stageTimers.push(setTimeout(() => { if (runId === sequenceRunId) enterVideoStage(); }, 260));
+      };
+
+      quoteAudio.currentTime = 0;
+      quoteAudio.volume = QUOTE_VOLUME;
+      quoteAudio.muted = !soundOn;
+      quoteAudio.onended = finish;
+      quoteAudio.onerror = () => stageTimers.push(setTimeout(finish, 2600));
+
+      const startQuotePolling = () => {
+        syncTimer = setInterval(() => {
+          if (runId !== sequenceRunId) return;
+          const t = quoteAudio.currentTime;
+          if (t >= QUOTE_CUT_SEC) { finish(); return; }
+          let target = quoteSteps[0];
+          for (const s of quoteSteps) { if (t >= s.startSec) target = s; }
+          applyStep(target.i);
+        }, 40);
+      };
+
+      quoteAudio.play().then(startQuotePolling).catch(() => {
+        quoteSteps.forEach((s) => {
+          if (s.startSec > 0) stageTimers.push(setTimeout(() => applyStep(s.i), s.startSec * 1000));
+        });
+        stageTimers.push(setTimeout(finish, QUOTE_CUT_SEC * 1000));
+      });
+    }
+
+    function warmUnlockAudio(el, isStillWarming) {
+      // Plays silently inside the user's YES click to unlock playback & wake the OS audio buffer
+      el.muted = true;
+      const p = el.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (!isStillWarming()) return;
+          el.pause(); el.currentTime = 0; el.muted = !soundOn;
+        }).catch(() => { if (isStillWarming()) el.muted = !soundOn; });
+      } else if (isStillWarming()) {
+        el.pause(); el.currentTime = 0; el.muted = !soundOn;
+      }
+    }
+
+    function waitUntilReady(el, maxWaitMs = 900) {
+      return new Promise((resolve) => {
+        if (el.readyState >= 3) { resolve(); return; }
+        let done = false;
+        const finish = () => { if (done) return; done = true; clearTimeout(cap); resolve(); };
+        const cap = setTimeout(finish, maxWaitMs);
+        el.addEventListener("canplaythrough", finish, { once: true });
+        el.addEventListener("canplay", finish, { once: true });
+        el.addEventListener("error", finish, { once: true });
+      });
+    }
+
+    function startCollage() {
+      clearStageTimers();
+      currentStepIdx = -1;
+      const myRun = sequenceRunId;
+      let narratorWarming = true;
+      let quoteWarming = true;
+      introOverlay.classList.add("gone");
+      stage2Lock.classList.remove("active");
+      mainWin.classList.remove("active");
+      stage1Lock.classList.add("active");
+      collageWin.classList.remove("shoved");
+      collageWin.classList.add("active");
+      updateLockedLayout();
+      startBgm(0.14);
+
+      applyStep(0);
+
+      // Unlock both preloaded clips immediately inside the click gesture,
+      // then start narration after a brief lead-in so "Meet Amitha." never clips on lag!
+      warmUnlockAudio(narratorAudio, () => narratorWarming && myRun === sequenceRunId);
+      warmUnlockAudio(quoteAudio, () => quoteWarming && myRun === sequenceRunId);
+
+      const startSyncedPolling = () => {
+        const narrated = TIMELINE_STEPS.map((s, i) => ({ ...s, i })).filter((s) => s.clip === "narrator");
+        syncTimer = setInterval(() => {
+          if (myRun !== sequenceRunId) return;
+          const t = narratorAudio.currentTime;
+          let target = narrated[0];
+          for (const s of narrated) { if (t >= s.startSec) target = s; }
+          applyStep(target.i);
+        }, 40);
+      };
+
+      const launchNarration = async () => {
+        await waitUntilReady(narratorAudio, 900);
+        if (myRun !== sequenceRunId) return;
+        narratorWarming = false;
+        narratorAudio.currentTime = 0;
+        narratorAudio.volume = NARRATOR_VOLUME;
+        narratorAudio.muted = !soundOn;
+        narratorAudio.onended = () => {
+          quoteWarming = false;
+          stageTimers.push(setTimeout(() => playQuoteClip(myRun), 220));
+        };
+        narratorAudio.play().then(startSyncedPolling).catch(() => {
+          quoteWarming = false;
+          TIMELINE_STEPS.forEach((s, i) => {
+            if (s.clip === "narrator" && s.startSec > 0) {
+              stageTimers.push(setTimeout(() => applyStep(i), s.startSec * 1000));
+            }
+          });
+          stageTimers.push(setTimeout(() => playQuoteClip(myRun), 15600));
+        });
+      };
+
+      stageTimers.push(setTimeout(launchNarration, NARRATOR_START_DELAY_MS));
+    }
+
+    /* ===== STAGE 2: VIDEO + CLICKABLE POPUPS ===== */
+    let demoPlaying = false, demoTime = 0, demoTimer = null, outroFired = false;
+
+    function enterVideoStage() {
+      clearStageTimers();
+      collageWin.classList.remove("active", "shoved");
+      stage1Lock.classList.remove("active");
+      stage2Lock.classList.add("active");
+      mainWin.classList.add("active");
+      updateLockedLayout();
+      duckBgm(0.05);
+      video.volume = VIDEO_VOLUME;
+      video.muted = !soundOn;
+      seekTo(0);
+      startPlayback();
+    }
+    function resetToStart() {
+      clearStageTimers();
+      stopBgm();
+      pausePlayback();
+      seekTo(0);
+      videoPlayOverlay.classList.remove("show");
+      mainWin.classList.remove("active");
+      stage2Lock.classList.remove("active");
+      collageWin.classList.remove("active", "shoved");
+      stage1Lock.classList.remove("active");
+      introOverlay.classList.remove("gone");
+      updateLockedLayout();
+      if (noNote) noNote.textContent = "";
+    }
+
+    video.addEventListener("timeupdate", () => {
+      if (!hasVideo || !Number.isFinite(video.duration)) return;
+      scrubber.value = video.currentTime;
+      updateTimeLabel(video.currentTime, video.duration);
+      syncPopups(video.currentTime, video.duration);
+    });
+    video.addEventListener("ended", () => { playBtn.textContent = "↻ Replay"; });
+
+    function startPlayback() {
+      const canTryRealVideo = hasVideo || Boolean(video.querySelector("source"));
+      if (canTryRealVideo && !video.error) {
+        video.muted = !soundOn;
+        placeholder.style.display = "none";
+        const p = video.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            videoPlayOverlay.classList.remove("show");
+            playBtn.textContent = "❚❚ Pause";
+          }).catch(() => {
+            videoPlayOverlay.classList.add("show");
+            playBtn.textContent = "▶ Play";
+          });
+        } else {
+          playBtn.textContent = "❚❚ Pause";
+        }
+      } else {
+        placeholder.style.display = "flex";
+        if (demoTime >= DEMO_VIDEO_DURATION) demoTime = 0;
+        demoPlaying = true; playBtn.textContent = "❚❚ Pause";
+        clearInterval(demoTimer);
+        demoTimer = setInterval(() => {
+          demoTime = Math.min(DEMO_VIDEO_DURATION, demoTime + 0.1);
+          scrubber.value = demoTime; updateTimeLabel(demoTime, DEMO_VIDEO_DURATION); syncPopups(demoTime, DEMO_VIDEO_DURATION);
+          if (demoTime >= DEMO_VIDEO_DURATION) { pausePlayback(); playBtn.textContent = "↻ Replay Demo"; }
+        }, 100);
+      }
+    }
+    function pausePlayback() {
+      if (hasVideo || (!video.error && video.querySelector("source"))) video.pause();
+      else { demoPlaying = false; clearInterval(demoTimer); }
+      playBtn.textContent = hasVideo || !video.error ? "▶ Play" : "▶ Play Demo";
+    }
+    function seekTo(sec) {
+      if (hasVideo) video.currentTime = sec;
+      else if (!video.error && video.querySelector("source")) { try { video.currentTime = sec; } catch (_) {} }
+      else demoTime = sec;
+      scrubber.value = sec;
+      const total = hasVideo && Number.isFinite(video.duration) ? video.duration : DEMO_VIDEO_DURATION;
+      updateTimeLabel(sec, total); syncPopups(sec, total);
+    }
+    playBtn.addEventListener("click", () => { if (hasVideo ? !video.paused : demoPlaying) pausePlayback(); else startPlayback(); });
+    scrubber.addEventListener("input", (e) => seekTo(parseFloat(e.target.value)));
+    function fmt(s) { return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`; }
+    function updateTimeLabel(c, t) { timeLabel.textContent = `${fmt(c)} / ${fmt(t)}`; }
+
+    const popupEls = new Map(), dismissed = new Set();
+    POPUPS.forEach((p) => {
+      const el = document.createElement("div");
+      el.className = "win popup " + (p.side === "right" ? "popup-right" : "popup-left");
+      Object.entries(p.pos).forEach(([k, v]) => { el.style[k] = v; });
+      const thumbClass =
+        p.thumbFit === "contain" ? "popup-thumb is-contain" :
+        p.thumbFit === "contain-gray" ? "popup-thumb is-contain bg-gray" :
+        p.thumbFit === "contain-red" ? "popup-thumb is-contain bg-red" :
+        "popup-thumb";
+      const thumbHtml = p.thumb ? `<img src="${p.thumb}" alt="${p.label}" />` : "";
+      const tagClass = p.tagClass ? `popup-tag ${p.tagClass}` : "popup-tag";
+      el.innerHTML = `
+        <div class="win-bar">
+          <div class="dots"><span class="dot close"></span><span class="dot min"></span><span class="dot max"></span></div>
+          <button type="button" class="popup-x" aria-label="Close card">×</button>
+        </div>
+        <div class="popup-body">
+          <a class="popup-card-link" href="${p.url}" target="_blank" rel="noopener">
+            <div class="${thumbClass}">${thumbHtml}</div>
+            <div class="popup-content">
+              <span class="${tagClass}">${p.tag}</span>
+              <div class="popup-label-wrap">
+                <div class="popup-label">
+                  <span>${p.label}</span>
+                  <svg class="popup-ext" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 7 9"/><path d="M13.5 9.5v3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3"/></svg>
+                </div>
+                <svg class="popup-pink-ul" viewBox="0 0 120 8" preserveAspectRatio="none"><path d="M 2 5.5 Q 58 2, 118 4.2" fill="none" stroke="#f89ac0" stroke-width="3.2" stroke-linecap="round"/></svg>
+              </div>
+              <div class="popup-meta">${p.meta}</div>
+              <span class="popup-cta"><span>${p.cta}</span><span>↗</span></span>
+            </div>
+          </a>
+        </div>`;
+      const closeCard = (ev) => { ev.stopPropagation(); dismissed.add(p.id); el.classList.remove("visible"); };
+      el.querySelector(".dot.close").addEventListener("click", closeCard);
+      el.querySelector(".popup-x").addEventListener("click", closeCard);
+      el.querySelector(".popup-card-link").addEventListener("click", () => pausePlayback());
+      makeDraggable(el, el.querySelector(".win-bar"));
+      popupLayer.appendChild(el);
+      popupEls.set(p.id, el);
+    });
+
+    function syncPopups(t, total) {
+      POPUPS.forEach((p) => {
+        const el = popupEls.get(p.id);
+        el.classList.toggle("visible", t >= p.start && t <= p.end && !dismissed.has(p.id));
+        if (t < p.start - 0.5) dismissed.delete(p.id);
+      });
+      if (t >= total - 9 && !outroFired) {
+        outroFired = true;
+        outroDock.querySelectorAll(".dock-link").forEach((a, i) => setTimeout(() => a.classList.add("outro-highlight"), i * 160));
+      } else if (t < total - 10) {
+        outroFired = false;
+        outroDock.querySelectorAll(".dock-link").forEach((a) => a.classList.remove("outro-highlight"));
+      }
+    }
+
+    function makeDraggable(win, handle) {
+      let drag = false, sx = 0, sy = 0, sl = 0, st = 0;
+      handle.addEventListener("pointerdown", (e) => {
+        if (e.target.classList.contains("dot") || e.target.classList.contains("popup-x")) return;
+        drag = true;
+        const parentR = win.offsetParent ? win.offsetParent.getBoundingClientRect() : { left: 0, top: 0 };
+        const r = win.getBoundingClientRect();
+        sl = (r.left - parentR.left) / currentS2;
+        st = (r.top - parentR.top) / currentS2;
+        win.style.left = sl + "px"; win.style.top = st + "px"; win.style.right = "auto"; win.style.bottom = "auto";
+        sx = e.clientX; sy = e.clientY;
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        win.style.left = (sl + (e.clientX - sx) / currentS2) + "px";
+        win.style.top = (st + (e.clientY - sy) / currentS2) + "px";
+      });
+      handle.addEventListener("pointerup", () => { drag = false; });
+    }
+  </script>
+</body>
+</html>
